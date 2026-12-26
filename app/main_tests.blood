@@ -1,8 +1,34 @@
-/// Bootstrap regression: the entry point reports a clean exit status.
+/// Bootstrap regression: the entry point reports a clean exit status, and the
+/// default-entry policy is a pure contract that never opens a window in tests.
 namespace bitty
 
 test "main exits with status 0" {
     provide { std.sys.Env.Test, std.sys.Stdio.Capture } {
         assert main() == 0
     }
+}
+
+test "main stays silent without a display" {
+    provide { std.sys.Env.Test, std.sys.Stdio.Capture } {
+        assert main() == 0
+        assert (std.sys.Stdio.Capture.stdout_text() ?? "unreadable") == ""
+        assert (std.sys.Stdio.Capture.stderr_text() ?? "unreadable") == ""
+    }
+}
+
+test "headless only when DISPLAY is unset or empty" {
+    assert headless("")
+    assert !headless(":0")
+}
+
+test "a display failure names the display on one line" {
+    assert display_failure(":404") ==
+        "bitty: cannot open display ':404'; check DISPLAY and the X server"
+}
+
+test "a window failure becomes a loud exit 3" {
+    assert interactive_exit(SESSION_WINDOW_FAILED) == 3u8
+    assert interactive_exit(SESSION_OK) == 0u8
+    assert interactive_exit(SESSION_IO_FAILED) == 3u8
+    assert interactive_exit(SESSION_CLOSE_FAILED) == 4u8
 }

@@ -1,5 +1,8 @@
-/// Bitty's entry point. The bootstrap default stays a silent, immediate exit 0;
-/// `BITTY_WINDOW_DEMO_MS=<ms>` runs the window card's verification mode,
+/// Bitty's entry point. A plain `bitty` opens the tiled interactive session when
+/// `DISPLAY` names a usable X server and runs until the window is closed or the
+/// last shell exits; without `DISPLAY` it stays a silent, immediate exit 0, and
+/// an unreachable display is a loud exit 3. `BITTY_WINDOW_DEMO_MS=<ms>` runs
+/// the window card's verification mode,
 /// `BITTY_RENDER_DEMO_MS=<ms>` runs the renderer card's VT/Xft demo
 /// (`BITTY_RENDER_STEP_MS` sets its dirty-row update delay),
 /// `BITTY_APPEARANCE_DEMO_MS=<ms>` runs the appearance card's theme and zoom
@@ -14,11 +17,41 @@ namespace bitty
 /// Release version: the one place the number lives.
 pub const VERSION: str = "0.1.0"
 
+/// The one loud exit a display problem produces, so a broken `DISPLAY` is never
+/// mistaken for a successful run.
+pub const STARTUP_DISPLAY_FAILED: u8 = 3u8
+
 priv fn demo_ms(name: str) -> u64 needs { std.sys.Env } {
     match std.sys.Env.var(name) {
         .Some(text) => std.num.parse_u64(text) ?? 0u64,
         .None => 0u64,
     }
+}
+
+/// No display means the bootstrap contract: headless machines keep a silent
+/// exit 0 and never attempt a window.
+priv fn headless(display: str) -> bool {
+    display.len == 0u64
+}
+
+/// A session that cannot create its window is a display problem, not a
+/// successful exit, so it maps to the loud startup status.
+priv fn interactive_exit(rc: u8) -> u8 {
+    if rc == SESSION_WINDOW_FAILED {
+        STARTUP_DISPLAY_FAILED
+    } else {
+        rc
+    }
+}
+
+/// One actionable stderr line naming the display, without a trailing newline
+/// so `eprintln` writes exactly one line.
+priv fn display_failure(display: str) -> str {
+    let b: std.bytes.Bytes = std.bytes.Bytes.new()
+    b.push_str("bitty: cannot open display '")
+    b.push_str(display)
+    b.push_str("'; check DISPLAY and the X server")
+    b.to_str() ?? "bitty: cannot open the X display; check DISPLAY and the X server"
 }
 
 pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } {
@@ -44,26 +77,37 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } {
             return appearance_demo(appearance_demo_ms, step_ms)
         }
         let session_demo_ms: u64 = demo_ms("BITTY_SESSION_DEMO_MS")
-        if session_demo_ms == 0u64 {
+        if session_demo_ms != 0u64 {
+            let shell: str = match std.sys.Env.var("BITTY_SHELL") {
+                .Some(text) => text,
+                .None => "",
+            }
+            let paste_text: str = match std.sys.Env.var("BITTY_PASTE_TEXT") {
+                .Some(text) => text,
+                .None => "",
+            }
+            let options: SessionOptions = SessionOptions {
+                program: shell,
+                paste_text: paste_text,
+                paste_ms: demo_ms("BITTY_PASTE_MS"),
+                tiles: demo_ms("BITTY_TILES"),
+                width: demo_ms("BITTY_WINDOW_WIDTH").to_u32(),
+                height: demo_ms("BITTY_WINDOW_HEIGHT").to_u32(),
+                ..default_session_options()
+            }
+            return session_demo(session_demo_ms, options)
+        }
+        let display: str = match std.sys.Env.var("DISPLAY") {
+            .Some(text) => text,
+            .None => "",
+        }
+        if headless(display) {
             return 0u8
         }
-        let shell: str = match std.sys.Env.var("BITTY_SHELL") {
-            .Some(text) => text,
-            .None => "",
+        let rc: u8 = session_run(default_session_options())
+        if rc == SESSION_WINDOW_FAILED {
+            std.sys.Stdio.eprintln(display_failure(display))
         }
-        let paste_text: str = match std.sys.Env.var("BITTY_PASTE_TEXT") {
-            .Some(text) => text,
-            .None => "",
-        }
-        let options: SessionOptions = SessionOptions {
-            program: shell,
-            paste_text: paste_text,
-            paste_ms: demo_ms("BITTY_PASTE_MS"),
-            tiles: demo_ms("BITTY_TILES"),
-            width: demo_ms("BITTY_WINDOW_WIDTH").to_u32(),
-            height: demo_ms("BITTY_WINDOW_HEIGHT").to_u32(),
-            ..default_session_options()
-        }
-        session_demo(session_demo_ms, options)
+        interactive_exit(rc)
     }
 }

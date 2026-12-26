@@ -42,6 +42,11 @@ test "shells inside tmux never advertise Bitty graphics" {
     assert overlay[1].1 == "0"
 }
 
+test "a demo hold expires, an interactive run has no deadline" {
+    assert hold_deadline(7u64, 0u64) == 0xFFFF_FFFF_FFFF_FFFFu64
+    assert hold_deadline(7u64, 1000u64) == 7u64 + 1_000_000_000u64
+}
+
 test "session status codes name every failure stage" {
     assert SESSION_OK == 0u8
     assert SESSION_SPAWN_FAILED == 1u8

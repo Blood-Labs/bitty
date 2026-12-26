@@ -852,3 +852,34 @@ Hypothesis: the lossy step is one synthetic `XSendEvent` key occasionally not ap
 - Acceptance: `tests/tmux.sh --plain` exited 0 on ten consecutive standalone runs at load average 3-5 with the full step set and `clean_first_try:true`; a `--json` run recorded every step (Alt+W/N/P, Ctrl+Left/Right, both renames, M-h/l/j/k + Alt+Right proofs, Alt+Enter + j/k, Ctrl+A, `ESC[99~`, prefix `z`, alt/shift/plain wheel, Alt+Q, detach, server cleanup). Runtime is 2.7 s versus 5.3 s for the `b89ba19` harness on the same host (fixed prompt sleeps replaced by readiness waits), so no latency was added.
 - Guard and regressions: `DISPLAY=:1 python3 tests/tmux_check.py` exited 4 with `refusing: DISPLAY=:1 is not served by a local Xvfb process`; `scripts/build --check --json` exit 0, `blood check` exit 0, `blood test` `picked=87 passed=87 failed=0`, `blood lint` `0 lint findings`. All X runs used private `xvfb-run -a` displays and `BITTY_BENCH_PRIVATE_X=1`; the owner's `DISPLAY=:1` was never used.
 - Residual risks: the heartbeat proves delivery only while the input stream is FIFO and the private server still answers; a total stream stall fails the step with `no input acknowledgement` instead of retrying blindly. The prompt measurement (`M-z` swallowed, no proof within 0.6 s) assumes the prompt ignores `M-z` without buffering it, which tmux 3.4 does and no other tmux version was tested; a dropped heartbeat could misread "prompt open" and then fail the name assertion loudly. Host load still affects startup, so a run that cannot open the window or attach in 5-6 s fails as before. The flake itself was not observed on this base, so the dropper, not a real loss, is the determinism proof.
+
+### Default run card evidence (2026-12-26)
+
+Card: default interactive startup. The reported bug was a plain `bitty` exiting 0 silently on a live desktop; the fix makes the ordinary tiled session the default entry.
+
+Semantics implemented exactly:
+
+- `DISPLAY` set and usable: `session_run(default_session_options())` opens the normal one-tile Fish session (default geometry, theme and shell) and runs until `WM_DELETE_WINDOW` or the last shell exits, then exits 0 with empty stdout/stderr. No demo JSON, no paste.
+- `BITTY_SESSION_DEMO_MS=<n>` with n > 0: the existing finite demo path, JSON diagnostics and every `BITTY_*` option are unchanged. Only a zero hold changed meaning: it is now the unbounded interactive deadline (`hold_deadline`), which no demo path uses.
+- `DISPLAY` unset or empty: exit 0 silently; no window is attempted.
+- `DISPLAY` set but unusable: exactly one stderr line `bitty: cannot open display '<value>'; check DISPLAY and the X server` and exit 3.
+- Code: `app/main.blood` (`headless`, `display_failure`, `interactive_exit`, default branch), `app/session.blood` (`hold_deadline`, `session_run`), and `scripts/build --check` now runs the smoke binary under `env -u DISPLAY` so the check is display-free regardless of the caller.
+
+RED:
+
+- `tests/default_run_check.py` against the pre-change installed binary from `3213841` (copied to `/tmp/opencode/bitty-default-before/bitty`, sha256 `2fb39925...`): exit 3 with `[fail] Bitty exited before opening a window (0)`.
+- Defining unit tests (`main_tests.blood` headless/display_failure/interactive_exit and `session_tests.blood` hold_deadline) failed first with `unbound_name` refusals before the helpers existed.
+
+GREEN:
+
+- `env -u DISPLAY BLOOD_TOOLCHAIN=0.0.22 scripts/build --check --json`: rc 0, `"ok":true`, check `exit_code:0`, `stdout_bytes:0`, `stderr_bytes:0`.
+- `DISPLAY=:1 BLOOD_TOOLCHAIN=0.0.22 scripts/build --check --json`: rc 0 with the same silent check in 1.8 s, proving the smoke step cannot open or hang on a live desktop.
+- `blood check` rc 0, `blood test` `picked=92 passed=92 failed=0`, `blood lint` 0 findings, each with and without `DISPLAY=:1`, all under 5 s.
+- `tests/default_run_check.py --plain --json` passed three consecutive runs: mapped window from Bitty's `_NET_WM_PID`, interactive Fish on `/dev/pts/N`, the `XSendEvent`-typed proof on the first attempt, silent exit 0 after `WM_DELETE_WINDOW`, child reaped, no window left, headless rc 0 with empty output, and `DISPLAY=:404` rc 3 with the single display line. `DISPLAY=:1` is refused with rc 4.
+- Regressions all rc 0: `window_check`, `render_check`, `input_check`, `history_check`, `appearance_check`, `fibonacci_check` (1600x1000x24), `graphics_check`, `session_check`, `idle_check` (0 switches / 0 ticks in 3 s, key press 382 ms), one `tests/tmux.sh` run, `scripts/bench --xvfb --self-check` (17 passed) and `tests/delivery_check.py`.
+- The first bench self-check attempt hit one X `ConnectionClosedError` error in the probe test and exited 1; two immediate reruns passed 17/17, and that path never launches Bitty, so the flake is in the private-Xvfb test harness, not this change.
+- Harness robustness: typing now waits for Fish's rendered prompt (bright-pixel count) before `XSendEvent`, and a missing proof cancels the partial line with Ctrl-C and retypes once, mirroring the existing input harness's cold-start retry.
+
+Residual risks: the default entry has no runtime configuration (tile count, geometry and shell stay compile-time/default, and `BITTY_SHELL`/`BITTY_TILES`/paste remain demo knobs); a window failure that is not an unreachable display (for example a server with no 32-bit ARGB visual) shares the same display line and exit 3; the real desktop remains a manual owner check; stdin typed into Bitty is still forwarded to the focused pane, matching the existing session loop.
+
+Environment note: the assigned `~/coding/bitty/.worktrees/default-run-eco1` checkout was superseded mid-run by the canonical `~/coding/blood/bitty/.worktrees/default-run-eco1` (same branch, same base `3213841`); every edit and the commit live in the canonical worktree.

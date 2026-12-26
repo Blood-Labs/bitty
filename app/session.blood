@@ -824,6 +824,17 @@ priv fn draw_rename(mut ws: Workspace) needs { native.Renderer } {
 /// blocks until a real source is ready.
 priv const CLIP_SERVICE_MS: u32 = 10u32
 
+/// Demo holds expire; a hold of 0 is the interactive entry and never expires.
+/// The sentinel keeps one loop: `now < deadline` stays true for decades, and
+/// `wait_timeout_ms` caps its sleep far below it.
+priv fn hold_deadline(started: u64, hold_ms: u64) -> u64 {
+    if hold_ms == 0u64 {
+        0xFFFF_FFFF_FFFF_FFFFu64
+    } else {
+        started + hold_ms * 1_000_000u64
+    }
+}
+
 /// Milliseconds until the earliest real deadline, rounded up so pasted/demo
 /// work never runs early. `paste_due` ignores the paste deadline once it fired.
 priv fn wait_timeout_ms(now: u64, deadline: u64, paste_at: u64, paste_due: bool,
@@ -852,7 +863,9 @@ priv fn wait_timeout_ms(now: u64, deadline: u64, paste_at: u64, paste_due: bool,
 }
 
 /// Runs the tiled shells until the hold expires, the window is closed, or the
-/// last shell exits. Always closes every PTY and reaps every child.
+/// last shell exits. A hold of 0 means no deadline: the interactive entry runs
+/// until the window closes or the last shell exits. Always closes every PTY and
+/// reaps every child.
 priv fn run_workspace(move ws: Workspace, hold_ms: u64, paste_text: str, paste_ms: u64) -> u8
     needs { native.X11, native.Renderer, native.Png, native.Clipboard, pty.PtySys, std.os.Libc, std.sys.Fs, std.sys.Env } {
     let handle: u64 = ws.window
@@ -864,7 +877,7 @@ priv fn run_workspace(move ws: Workspace, hold_ms: u64, paste_text: str, paste_m
         return SESSION_IO_FAILED
     }
     let started: u64 = std.perf.now_ns()
-    let deadline: u64 = started + hold_ms * 1_000_000u64
+    let deadline: u64 = hold_deadline(started, hold_ms)
     let paste_at: u64 = started + paste_ms * 1_000_000u64
     let pasted: bool = paste_text.len == 0u64 || paste_ms == 0u64
     let stdin_open: bool = true
@@ -1099,7 +1112,7 @@ priv fn destroy(move ws: Workspace) -> bool
 
 /// Demo entry: open the window and Xft surface, spawn `tiles` shells behind
 /// PTYs sized to their Fibonacci rectangles, and run until `hold_ms` expires
-/// or the last shell exits.
+/// (0 means no deadline, the interactive path) or the last shell exits.
 pub fn session_demo(hold_ms: u64, options: SessionOptions) -> u8
     needs { native.X11, native.Renderer, native.Png, native.Clipboard, pty.PtySys, std.os.Libc, std.sys.Fs, std.sys.Env } {
     let spec = default_spec()
@@ -1187,4 +1200,11 @@ pub fn session_demo(hold_ms: u64, options: SessionOptions) -> u8
         t += 1u64
     }
     run_workspace(move ws, hold_ms, options.paste_text, options.paste_ms)
+}
+
+/// Interactive entry: the ordinary tiled session with no hold deadline, so
+/// `bitty` runs until the window is closed or the last shell exits.
+pub fn session_run(options: SessionOptions) -> u8
+    needs { native.X11, native.Renderer, native.Png, native.Clipboard, pty.PtySys, std.os.Libc, std.sys.Fs, std.sys.Env } {
+    session_demo(0u64, options)
 }

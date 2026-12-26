@@ -31,7 +31,8 @@ usage: scripts/build [-h] [--check] [--dev] [--json] [--quiet] [--plain] [--deta
 
 Build the Bitty executable and optionally smoke-check it.
 
-  --check           after the build, run the binary and require exit 0 with silent output
+  --check           after the build, run the binary without DISPLAY and require
+                    exit 0 with silent output
   --dev             unoptimized build instead of the default release build
   --profile NAME    compile-time profile: daily (default) or minimal
                     daily keeps PNG images and clipboard; minimal links neither
@@ -189,7 +190,10 @@ if [ "$check" -eq 1 ]; then
     say "Smoke-checking the executable (timeout ${smoke_timeout}s)"
     check_started=$(date +%s)
     set +e
-    timeout "$smoke_timeout" "$out" </dev/null >"$tmp/stdout" 2>"$tmp/stderr"
+    # The smoke run is display-free by design: a plain `bitty` would open the
+    # interactive session on a live DISPLAY and never exit, so the caller's
+    # environment must not reach it.
+    timeout "$smoke_timeout" env -u DISPLAY "$out" </dev/null >"$tmp/stdout" 2>"$tmp/stderr"
     run_status=$?
     set -e
     check_elapsed=$(( $(date +%s) - check_started ))

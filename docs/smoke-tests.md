@@ -18,6 +18,7 @@ everything from the checkout root; no step needs `sudo`.
 | Action | Expected |
 |---|---|
 | `env -u DISPLAY scripts/build --check --json` | `{"ok":true,...}` with `exit_code:0`, `stdout_bytes:0`, `stderr_bytes:0` |
+| `DISPLAY=:1 scripts/build --check --json` | The same silent result: `--check` runs its smoke step without `DISPLAY`, so a live terminal cannot hang it |
 | `env -u DISPLAY scripts/build --profile minimal --check` | Exit 0, a silent run and `target/bitty-minimal` |
 | `scripts/check --plain --json` | `{"ok":true,"profile":"all","failures":0}` and 15 passing steps |
 | `scripts/vendor --check` | `[ok]` for the pinned `pty`, `vt` and `ui.tokens` digests |
@@ -37,6 +38,7 @@ Each GUI harness refuses a non-private display with exit `4`.
 | Action | Expected |
 |---|---|
 | `xvfb-run -a env BITTY_BENCH_PRIVATE_X=1 python3 tests/window_check.py --plain` | `[ok] transparent ARGB window opened, resized and closed` |
+| `xvfb-run -a env BITTY_BENCH_PRIVATE_X=1 python3 tests/default_run_check.py --plain` | `[ok]` for every default-run step: a mapped window from Bitty's `_NET_WM_PID`, an interactive Fish child on a PTY, an `XSendEvent`-typed proof file, a silent exit 0 after `WM_DELETE_WINDOW`, reaped child, no window, a silent headless exit 0, and exit 3 with one display line |
 | `xvfb-run -a env BITTY_BENCH_PRIVATE_X=1 python3 tests/render_check.py --plain` | `[ok] VT cells, colours, Unicode, cursor and dirty rows rendered through Xft` |
 | `xvfb-run -a env BITTY_BENCH_PRIVATE_X=1 python3 tests/session_check.py --plain` | `[ok] Fish session starts, accepts typed input, exits and reaps cleanly` |
 | `xvfb-run -a env BITTY_BENCH_PRIVATE_X=1 python3 tests/input_check.py --plain` | `[ok] keyboard, mouse, focus, bracketed paste and terminal replies routed` |
@@ -67,7 +69,10 @@ a quiet host before reopening the card.
 | `scripts/install --check` | Exit 0, reports the binary runs silently and the prefix is writable |
 | `scripts/install --dry-run` | Prints the planned paths and hash; writes nothing |
 | `scripts/install` | `~/.local/bin/bitty` plus `~/.local/share/bitty/manifest`; hash matches `target/bitty` |
-| `BITTY_SESSION_DEMO_MS=3600000 ~/.local/bin/bitty` | The tiled Fish window opens; close it with the window manager or `Alt+Q` |
+| `~/.local/bin/bitty` | The tiled Fish window opens and stays until the window manager closes it or `exit` ends the last shell; no stdout/stderr output |
+| `env -u DISPLAY ~/.local/bin/bitty` | Exit 0 with no output and no window |
+| `DISPLAY=:404 ~/.local/bin/bitty` | Exit 3 with one stderr line naming `:404` |
+| `BITTY_SESSION_DEMO_MS=3600000 ~/.local/bin/bitty` | The bounded demo opens the same tiled Fish window with its JSON diagnostics on stdout |
 | `scripts/install --uninstall` | Removes only the installed binary and manifest; Kitty and i3 settings stay untouched |
 | `env -u DISPLAY python3 tests/delivery_check.py --plain` | `[ok] delivery docs, side-by-side install and rollback verified` |
 

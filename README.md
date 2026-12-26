@@ -8,9 +8,10 @@ This README is the operating surface. It explains what works today, how to build
 
 Every implementation card through `optimize` has landed and is independently verified: the transparent X11 window, interactive Fish sessions over a PTY, VT rendering through Xft, input and tmux forwarding, appearance parity, scrollback and clipboard, Fibonacci tiling, Kitty PNG previews, `BITTY_GRAPHICS` export, compile-time profiles and the measured startup optimization. The `delivery` card adds these docs, the side-by-side installer and the fixture provenance note.
 
-Two honest gaps remain:
+A plain `bitty` is the interactive entry: with a usable `DISPLAY` it opens the tiled Fish session and runs until you close the window or exit the last shell, then exits 0 with no output. An unusable `DISPLAY` exits 3 with one actionable stderr line, and a host without `DISPLAY` keeps the silent bootstrap exit 0. `BITTY_SESSION_DEMO_MS=<ms>` stays the bounded verification mode with its JSON diagnostics.
 
-- Bitty has no default interactive entry yet. `target/bitty` exits 0 silently unless a demo variable is set; the working interactive path is `BITTY_SESSION_DEMO_MS=<ms> target/bitty`, which opens the tiled session and runs for that many milliseconds or until the window closes.
+One honest gap remains:
+
 - The release gate has only been measured on private Xvfb displays with a synthetic Fish prompt and title. The plan requires the owner's real desktop, normal Fish configuration, i3/picom and randomized fresh launches before the speed target can be claimed; the release-gate and blocking-idle boxes stay open. See [`docs/performance.md`](docs/performance.md).
 
 ## What works today
@@ -69,10 +70,11 @@ scripts/install --dry-run                # print the plan, write nothing
 scripts/install --json                   # machine-readable result
 ```
 
-`scripts/install` refuses to overwrite a `bin/bitty` it did not install unless `--force` is passed, verifies the copied hash against the manifest, and exits `0` success, `2` usage or `3` refusal/failure. Run the installed binary with the current demo entry point:
+`scripts/install` refuses to overwrite a `bin/bitty` it did not install unless `--force` is passed, verifies the copied hash against the manifest, and exits `0` success, `2` usage or `3` refusal/failure. Run the installed binary; it opens the tiled interactive session until you close the window:
 
 ```bash
-BITTY_SESSION_DEMO_MS=3600000 ~/.local/bin/bitty
+~/.local/bin/bitty
+BITTY_SESSION_DEMO_MS=3600000 ~/.local/bin/bitty   # bounded demo mode
 ```
 
 `app/config.blood` is the only appearance owner: font family, 19 pt size, zoom step and 70% opacity are compile-time constants. Change them there, rebuild, and the private-Xvfb acceptance harness (`tests/appearance_check.py`, see [`docs/smoke-tests.md`](docs/smoke-tests.md)) fails if the constants drift from the live Kitty files.
@@ -125,7 +127,6 @@ If you installed from a checkout without the manifest, remove `target/bitty` and
 
 ## Known limitations
 
-- No default interactive entry mode yet; use `BITTY_SESSION_DEMO_MS`.
 - The idle loop is a 10 ms poll slice (~1.0% CPU with three panes), not the plan's blocking event loop.
 - Bold/italic/underline/strike/blink faces, wide-CJK fallback and colour emoji are not drawn.
 - Images are absolute placements only; no Unicode placeholder runs, relative children, animation or z-order below text.
