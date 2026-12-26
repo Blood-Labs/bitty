@@ -61,6 +61,15 @@ so `DISPLAY` set with a live X server and `DISPLAY` unset were indistinguishable
   the documented silent 10 s check cannot open a window on a live desktop or
   hang on it.
 
+### Follow-up found during orchestrator verification
+
+`scripts/install --check` had the same blind spot and was not in the card's
+owned files: it smoke-ran the binary with the caller's environment, so on a live
+desktop it now opened the session and timed out (`exited 124 (want 0)`; exit 3).
+`scripts/install` `smoke_source` now also runs the binary under `env -u DISPLAY`,
+with the same rationale as the build check. `delivery_check.py` had masked this
+because it invokes the installer with `env -u DISPLAY` itself.
+
 ## Verification
 
 ```bash
@@ -91,3 +100,6 @@ pre-change binary fails the first window assertion.
 - Input typed into Bitty's own stdin is still forwarded to the focused pane,
   matching the existing session loop; the default entry does not add a second
   input model.
+- Any other tool that smoke-runs the binary with an inherited `DISPLAY` would
+  hit the same hang. `scripts/build` and `scripts/install` are the two known
+  callers and both are display-free now.

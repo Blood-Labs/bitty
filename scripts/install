@@ -158,7 +158,10 @@ prefix_parent_writable() {
 smoke_source() {
     local logdir=$1
     set +e
-    timeout "$smoke_timeout" "$source_bin" </dev/null >"$logdir/out" 2>"$logdir/err"
+    # A plain `bitty` now opens the interactive session, so the caller's DISPLAY
+    # must not reach this smoke run: with one it would stay open until the
+    # timeout. Same rule as `scripts/build --check`.
+    timeout "$smoke_timeout" env -u DISPLAY "$source_bin" </dev/null >"$logdir/out" 2>"$logdir/err"
     local status=$?
     set -e
     local out_bytes err_bytes
@@ -240,7 +243,7 @@ do_install() {
     note "installed $dest"
     note "manifest $manifest"
     [ "$details" -eq 1 ] && sed -n '1,10p' "$manifest" >&2
-    note "run: BITTY_SESSION_DEMO_MS=<ms> $dest"
+    note "run: $dest    # opens the tiled interactive session; close the window to exit"
     if [ "$json" -eq 1 ]; then
         emit_json "{\"ok\":true,\"action\":\"install\",\"prefix\":\"$(json_escape "$prefix")\",\"binary\":\"$(json_escape "$dest")\",\"source\":\"$(json_escape "$source_bin")\",\"binary_sha256\":\"$sha\",\"bytes\":$(wc -c <"$source_bin"),\"replaced\":$replaced,\"manifest\":\"$(json_escape "$manifest")\"}"
     fi

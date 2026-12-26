@@ -70,7 +70,7 @@ scripts/install --dry-run                # print the plan, write nothing
 scripts/install --json                   # machine-readable result
 ```
 
-`scripts/install` refuses to overwrite a `bin/bitty` it did not install unless `--force` is passed, verifies the copied hash against the manifest, and exits `0` success, `2` usage or `3` refusal/failure. Run the installed binary; it opens the tiled interactive session until you close the window:
+`scripts/install` refuses to overwrite a `bin/bitty` it did not install unless `--force` is passed, verifies the copied hash against the manifest, and exits `0` success, `2` usage or `3` refusal/failure. Its smoke run, like `scripts/build --check`, runs without `DISPLAY`, so it never opens the interactive session or hangs on a live desktop. Run the installed binary; it opens the tiled interactive session until you close the window:
 
 ```bash
 ~/.local/bin/bitty

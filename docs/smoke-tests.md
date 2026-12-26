@@ -66,7 +66,7 @@ a quiet host before reopening the card.
 | Action | Expected |
 |---|---|
 | `scripts/install --help` | Usage text with `--prefix`, `--uninstall` and `--check`; exit 0 |
-| `scripts/install --check` | Exit 0, reports the binary runs silently and the prefix is writable |
+| `scripts/install --check` | Exit 0, reports the binary runs silently and the prefix is writable; the smoke run is display-free, so it also passes with a live `DISPLAY` |
 | `scripts/install --dry-run` | Prints the planned paths and hash; writes nothing |
 | `scripts/install` | `~/.local/bin/bitty` plus `~/.local/share/bitty/manifest`; hash matches `target/bitty` |
 | `~/.local/bin/bitty` | The tiled Fish window opens and stays until the window manager closes it or `exit` ends the last shell; no stdout/stderr output |
