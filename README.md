@@ -1,8 +1,10 @@
 # Bitty
 
-Bitty is a transparent, Fibonacci-tiled terminal written in Blood for Linux X11 desktops. It is a side-by-side experiment, not a replacement: it installs as its own `bitty` executable, leaves Kitty and i3 untouched, and measures whether it can put a usable Fish prompt on screen faster than Kitty.
+**A transparent, Fibonacci-tiled terminal written in Blood, benchmarked against Kitty's startup.**
 
-This README is the operating surface. It explains what works today, how to build and install Bitty, how to run the benchmark and the acceptance harnesses, how to update the appearance constants, and how to remove Bitty again. The tracked plan in [`plans/bitty.md`](plans/bitty.md) holds every card, acceptance check and piece of evidence.
+Bitty is a side-by-side experiment, not a replacement: it installs as its own `bitty` executable, leaves Kitty and i3 untouched, and measures whether it can put a usable Fish prompt on screen faster than Kitty.
+
+It is aimed at tiling-window-manager users who want translucent, tiled shells without changing their current terminal, and at developers curious how far the Blood language can carry a real X11 application. Everything below is reproducible from this checkout: build, side-by-side install, benchmark protocol, acceptance harnesses and known limits all live in tracked files, with the full evidence log in [`plans/bitty.md`](plans/bitty.md).
 
 ## Current status
 
