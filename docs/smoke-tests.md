@@ -43,7 +43,7 @@ Each GUI harness refuses a non-private display with exit `4`.
 | `xvfb-run -a env BITTY_BENCH_PRIVATE_X=1 python3 tests/render_check.py --plain` | `[ok] VT cells, colours, Unicode, cursor and dirty rows rendered through Xft` |
 | `xvfb-run -a env BITTY_BENCH_PRIVATE_X=1 python3 tests/session_check.py --plain` | `[ok] Fish session starts, accepts typed input, exits and reaps cleanly` |
 | `xvfb-run -a env BITTY_BENCH_PRIVATE_X=1 python3 tests/input_check.py --plain` | `[ok] keyboard, mouse, focus, bracketed paste and terminal replies routed` |
-| `xvfb-run -a env BITTY_BENCH_PRIVATE_X=1 python3 tests/appearance_check.py --plain` | `[ok] Kitty font, opacity, palette, cursor and zoom matched in pixels` |
+| `xvfb-run -a env BITTY_BENCH_PRIVATE_X=1 python3 tests/appearance_check.py --plain` | `[ok] Kitty font, opacity and palette matched, with Blood's red cursor and zoom in pixels` |
 
 `tests/appearance_check.py` reads the owner's Kitty files, so it is a desktop
 acceptance check; on a machine without that configuration it exits `2` as usage.

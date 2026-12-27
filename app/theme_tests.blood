@@ -2,7 +2,7 @@
 /// configuration and its pywal palette, and zoom/opacity policy stays exact.
 namespace bitty
 
-test "desktop theme matches Kitty background, foreground and cursor" {
+test "desktop theme matches Kitty background and foreground, with the Blood cursor" {
     let t: Theme = desktop_theme()
     assert t.background.r == 0x00u8
     assert t.background.g == 0x00u8
@@ -10,12 +10,12 @@ test "desktop theme matches Kitty background, foreground and cursor" {
     assert t.foreground.r == 0xD8u8
     assert t.foreground.g == 0xDAu8
     assert t.foreground.b == 0xDFu8
-    assert t.cursor.r == 0xFFu8
-    assert t.cursor.g == 0xFFu8
-    assert t.cursor.b == 0xFFu8
-    assert t.cursor_text.r == 0x00u8
-    assert t.cursor_text.g == 0x00u8
-    assert t.cursor_text.b == 0x00u8
+    assert t.cursor.r == 0xEAu8
+    assert t.cursor.g == 0x2Au8
+    assert t.cursor.b == 0x43u8
+    assert t.cursor_text.r == 0x0Au8
+    assert t.cursor_text.g == 0x0Au8
+    assert t.cursor_text.b == 0x0Au8
 }
 
 test "desktop theme carries the pywal 16-colour palette" {
@@ -33,7 +33,7 @@ test "palette_for applies theme defaults and ANSI entries" {
     let palette: vt.Palette = palette_for(desktop_theme())
     assert palette.get(.Foreground) == vt.Rgb.new(0xD8u8, 0xDAu8, 0xDFu8)
     assert palette.get(.Background) == vt.Rgb.new(0x00u8, 0x00u8, 0x1Bu8)
-    assert palette.get(.Cursor) == vt.Rgb.new(0xFFu8, 0xFFu8, 0xFFu8)
+    assert palette.get(.Cursor) == vt.Rgb.new(0xEAu8, 0x2Au8, 0x43u8)
     assert palette.get(.Palette(1u8)) == vt.Rgb.new(0xA6u8, 0x3Du8, 0x94u8)
     assert palette.get(.Palette(15u8)) == vt.Rgb.new(0xE0u8, 0xE2u8, 0xE7u8)
     assert palette.get(.Palette(208u8)) == vt.Rgb.new(0xFFu8, 0x87u8, 0x00u8)

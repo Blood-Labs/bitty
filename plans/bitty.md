@@ -903,3 +903,12 @@ Kevin asked for the same clockwise spiral as before, but every split takes half 
 - GREEN: `blood test` `picked=92 passed=92 failed=0`, `blood check` rc 0, `blood lint` 0 findings, `scripts/build --check` rc 0.
 - Acceptance: `tests/fibonacci_check.py` now expects `[0,32,720,868] + [720,32,720,434] + [720,466,720,434]` at 1440x900; `xvfb-run -a --server-args="-screen 0 1600x1000x24" env BITTY_BENCH_PRIVATE_X=1 python3 tests/fibonacci_check.py --plain` rc 0 with focus, reorder, rename, close, add and resize reflow all true.
 - Docs: README and `docs/smoke-tests.md` now describe spiral/halving tiling. Historical card entries above keep the golden-ratio evidence they measured at the time.
+
+### Cursor: Blood's red instead of Kitty's white (2026-12-26)
+
+Kevin asked for the cursor in one Blood colour, chosen from the local Bloodwork palette at `/home/kevin/coding/blood/bloodwork/plans/prototype/style.css`. `app/theme.blood` now pins `CURSOR_*` to `--red` `#ea2a43` and `CURSOR_TEXT_*` to `--ground` `#0a0a0a`; background, foreground and the 16 ANSI colours still mirror pywal.
+
+- RED: `app/theme_tests.blood` expected the new channels first; `blood test` failed both the cursor and `palette_for(.Cursor)` assertions, exit 1.
+- GREEN: `blood test` `picked=92 passed=92 failed=0`, `blood check` rc 0, `scripts/build --check` rc 0.
+- Pixel acceptance: `appearance_check` rc 0 (Blood-red cursor and cursor text, Kitty font/opacity/palette and zoom still pinned), `render_check` rc 0 (cursor block pixel is `#ea2a43`), `fibonacci_check` rc 0 (focus frame, focused tab and rename prompt now count blood-red pixels), `input_check` rc 0 and `default_run_check` rc 0.
+- The cursor colour also drives the focused tab strip, pane focus frame and rename prompt because those already reused `theme.cursor`; no second accent colour was introduced.

@@ -6,7 +6,7 @@ Three deterministic shells paint unique truecolor bands, so every assertion is
 made on real pixels of Bitty's own window:
 
   * initial 1440x900 layout is 720x900 + 720x450 + 720x450 (half each time);
-  * Alt+P/N and Alt+H/J/K/L move the white focus frame between those tiles;
+  * Alt+P/N and Alt+H/J/K/L move the blood-red focus frame between those tiles;
   * Ctrl+Left reorders the focused shell and its band moves with it;
   * Alt+A opens the rename prompt, typing and Enter reach i3's window title;
   * Alt+Q closes and reaps one shell and the remaining two reflow;
@@ -67,6 +67,7 @@ COLORS = {
     4: (210, 180, 40),
     5: (180, 60, 210),
 }
+CURSOR_RGB = (0xEA, 0x2A, 0x43)
 
 
 def half_primary(extent: int) -> int:
@@ -291,7 +292,7 @@ class Snapshot:
             (x, y, x + 2, y + h),
             (x + w - 2, y, x + w, y + h),
         ]
-        return sum(self.count((255, 255, 255), *strip, tolerance=tolerance) for strip in strips)
+        return sum(self.count(CURSOR_RGB, *strip, tolerance=tolerance) for strip in strips)
 
 
 def fail(message, plain):
@@ -415,7 +416,7 @@ def main(argv=None):
         def check_frame(snap, rect, where):
             count = snap.frame(rect)
             if count < 800:
-                return fail(f"{where}: focus frame has {count} white pixels, want >= 800", args.plain)
+                return fail(f"{where}: focus frame has {count} blood pixels, want >= 800", args.plain)
             return EXIT_OK
 
         def check_absent(snap, ident, where):
@@ -438,7 +439,7 @@ def main(argv=None):
             if snap.frame(other) > 100:
                 return fail("more than one focus frame is painted", args.plain)
         slot = WIN_W // TILES
-        strip_focus = snap.count((255, 255, 255), 2 * slot, 0, WIN_W, STRIP_H)
+        strip_focus = snap.count(CURSOR_RGB, 2 * slot, 0, WIN_W, STRIP_H)
         if strip_focus < 4000:
             return fail(f"focused tab slot has {strip_focus} strip pixels, want >= 4000", args.plain)
         result["steps"]["layout"] = True
@@ -496,7 +497,7 @@ def main(argv=None):
         time.sleep(0.2)
         snapshot_mid = Snapshot(window)
         row_y = rects[0][1] + rects[0][3] - CELL_H
-        overlay = snapshot_mid.count((255, 255, 255), rects[0][0] + 8, row_y + 2,
+        overlay = snapshot_mid.count(CURSOR_RGB, rects[0][0] + 8, row_y + 2,
                                      rects[0][0] + 300, row_y + CELL_H - 4, tolerance=12)
         if overlay < 300:
             return fail(f"rename prompt painted {overlay} text pixels, want >= 300", args.plain)

@@ -186,7 +186,7 @@ def text_pixels(window):
 
 def prompt_ready(window):
     counts = text_pixels(window)
-    # A lone white cursor block is 1 colour; a real Fish prompt paints
+    # A lone cursor block is 1 colour; a real Fish prompt paints
     # theme-coloured glyphs plus antialiased fringes.
     if counts is not None and counts[0] >= PROMPT_PIXEL_MIN and counts[1] >= PROMPT_COLOUR_MIN:
         return True

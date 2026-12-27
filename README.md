@@ -20,7 +20,7 @@ One honest gap remains:
 
 | Area | Behavior |
 |---|---|
-| Window | 32-bit ARGB visual, 70% background opacity, opaque text, pywal Kitty palette, Hack Nerd Font Mono 19 pt |
+| Window | 32-bit ARGB visual, 70% background opacity, opaque text, pywal Kitty palette, Blood-red cursor, Hack Nerd Font Mono 19 pt |
 | Layout | Deterministic halving-spiral tiling with a one-row tab strip; the strip hides when one shell remains |
 | Shells | Fish on a private PTY per tile; reaping on close, resize and window exit |
 | Input | Keyboard, mouse, focus reports, bracketed paste and terminal replies routed through the VT |
@@ -79,7 +79,7 @@ scripts/install --json                   # machine-readable result
 BITTY_SESSION_DEMO_MS=3600000 ~/.local/bin/bitty   # bounded demo mode
 ```
 
-`app/config.blood` is the only appearance owner: font family, 19 pt size, zoom step and 70% opacity are compile-time constants. Change them there, rebuild, and the private-Xvfb acceptance harness (`tests/appearance_check.py`, see [`docs/smoke-tests.md`](docs/smoke-tests.md)) fails if the constants drift from the live Kitty files.
+`app/config.blood` owns the font family, 19 pt size, zoom step and 70% opacity; `app/theme.blood` owns the background, foreground, cursor and ANSI colours. The cursor uses Bloodwork's local palette, `--red` `#ea2a43` on `--ground` `#0a0a0a`, instead of Kitty's white. Change either file, rebuild, and the private-Xvfb acceptance harness (`tests/appearance_check.py`, see [`docs/smoke-tests.md`](docs/smoke-tests.md)) fails if the palette drifts from the live Kitty files or the cursor drifts from Blood's red.
 
 ## Benchmarks
 
