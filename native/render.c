@@ -338,6 +338,19 @@ int32_t bitty_render_text(uint64_t handle, uint32_t x, uint32_t baseline,
     return 0;
 }
 
+/* Draw one cell's text. The cell width and face kind are validated here so the
+   later fallback and bold/italic cards can grow this single entry point. */
+int32_t bitty_render_cell(uint64_t handle, uint32_t x, uint32_t baseline, uint32_t argb,
+                          uint32_t cells, uint32_t face, const uint8_t *bytes, uint64_t len) {
+    if (cells != 1u && cells != 2u) {
+        return 1;
+    }
+    if (face > 3u) {
+        return 1;
+    }
+    return bitty_render_text(handle, x, baseline, argb, bytes, len);
+}
+
 /* Scale and composite one straight-RGBA texture. The Kitty placement decides
    the crop and target rectangle; this function only needs pixels. Nearest
    sampling keeps scaled fixture pixels exact enough for acceptance, and

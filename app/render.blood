@@ -284,6 +284,8 @@ priv fn draw_row(v: View, row: u64) -> bool needs { native.Renderer } {
         let cell: vt.Cell = v.term.cell(row, col)
         let wide_tail: bool = cell.width() is .WideTail
         if !wide_tail {
+            let span: u32 = if cell.width() is .Wide { 2u32 } else { 1u32 }
+            let fill_w: u32 = s.cell_w * span
             let selected: bool = match sel_span {
                 .Some((lo, hi)) => col >= lo && col <= hi,
                 .None => false,
@@ -299,13 +301,13 @@ priv fn draw_row(v: View, row: u64) -> bool needs { native.Renderer } {
             let x: u32 = v.origin_x + (col * s.cell_w.to_u64()).to_u32()
             let bg_default: bool = bg_color is .Default
             if selected {
-                if native.Renderer.fill(s.render, x, y, s.cell_w, s.cell_h,
+                if native.Renderer.fill(s.render, x, y, fill_w, s.cell_h,
                         argb(0xFFu8, theme.selection_bg.r, theme.selection_bg.g,
                             theme.selection_bg.b)) != 0i32 {
                     ok = false
                 }
             } else if !bg_default {
-                if native.Renderer.fill(s.render, x, y, s.cell_w, s.cell_h,
+                if native.Renderer.fill(s.render, x, y, fill_w, s.cell_h,
                         argb(0xFFu8, bg.r, bg.g, bg.b)) != 0i32 {
                     ok = false
                 }
@@ -313,14 +315,15 @@ priv fn draw_row(v: View, row: u64) -> bool needs { native.Renderer } {
             let is_cursor: bool = cursor.visible && cursor.row == row && cursor.col == col
             if is_cursor {
                 let c: vt.Rgb = v.term.palette_color(.Cursor)
-                if native.Renderer.fill(s.render, x, y, s.cell_w, s.cell_h,
+                if native.Renderer.fill(s.render, x, y, fill_w, s.cell_h,
                         argb(0xFFu8, c.r, c.g, c.b)) != 0i32 {
                     ok = false
                 }
                 let text: str = cell_text(cell, v.term, row, col)
                 if text.len > 0u64 {
-                    if native.Renderer.text(s.render, x, y + s.ascent,
-                            argb(0xFFu8, CURSOR_TEXT_R, CURSOR_TEXT_G, CURSOR_TEXT_B), text) != 0i32 {
+                    if native.Renderer.cell(s.render, x, y + s.ascent,
+                            argb(0xFFu8, CURSOR_TEXT_R, CURSOR_TEXT_G, CURSOR_TEXT_B),
+                            span, 0u32, text) != 0i32 {
                         ok = false
                     }
                 }
@@ -328,8 +331,9 @@ priv fn draw_row(v: View, row: u64) -> bool needs { native.Renderer } {
                 let text: str = cell_text(cell, v.term, row, col)
                 if text.len > 0u64 {
                     let fg_paint: vt.Rgb = if selected { theme.selection_fg } else { fg }
-                    if native.Renderer.text(s.render, x, y + s.ascent,
-                            argb(0xFFu8, fg_paint.r, fg_paint.g, fg_paint.b), text) != 0i32 {
+                    if native.Renderer.cell(s.render, x, y + s.ascent,
+                            argb(0xFFu8, fg_paint.r, fg_paint.g, fg_paint.b),
+                            span, 0u32, text) != 0i32 {
                         ok = false
                     }
                 }
