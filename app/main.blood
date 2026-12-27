@@ -11,7 +11,7 @@
 /// (`BITTY_SHELL` may pick another interactive program, `BITTY_PASTE_TEXT`
 /// with `BITTY_PASTE_MS` injects one demo bracketed paste, `BITTY_TILES`
 /// opens that many Fibonacci panes and `BITTY_WINDOW_WIDTH`/`HEIGHT`
-/// override the window size so the golden-ratio tiling is observable).
+/// override the window size so the halving-spiral tiling is observable).
 namespace bitty
 
 /// Release version: the one place the number lives.

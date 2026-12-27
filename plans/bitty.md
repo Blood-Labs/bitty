@@ -894,3 +894,12 @@ Environment note: the assigned `~/coding/bitty/.worktrees/default-run-eco1` chec
 - Defect found by that verification, outside the card's owned files: `scripts/install --check` smoke-ran the binary with the caller's environment, so on a live desktop it opened the session and failed with `exited 124 (want 0)`. `delivery_check.py` had masked it by invoking the installer under `env -u DISPLAY`. The installer's `smoke_source` now runs `env -u DISPLAY` too (same rationale as `scripts/build`), and its success hint no longer advertises the demo variable.
 - Installer follow-up verification: `DISPLAY=:1 scripts/install --check --plain` rc 0, `env -u DISPLAY python3 tests/delivery_check.py --plain` rc 0, `env -u DISPLAY scripts/install --plain` installed `/home/kevin/.local/bin/bitty` (1,607,600 B, sha256 `8a61442d...8bbcf`, matching `target/bitty`), and `tests/default_run_check.py --binary /home/kevin/.local/bin/bitty` rc 0 with all nine steps, so the installed `bitty` opens the tiled session and closes cleanly.
 - The `docs/postmortem/2026-12-26-bitty-default-run-exits-silently.md` report records the symptom, the knowledge-base lookup (no applicable finding), root cause, resolution, the installer follow-up and residual risks; it is registered in the linux-config incident ledger in the same task.
+
+### Split change: halve each tile on the same spiral (2026-12-26)
+
+Kevin asked for the same clockwise spiral as before, but every split takes half instead of the golden share. `app/layout.blood` now uses `HALF_NUM = 500`/`HALF_DEN = 1000` and `half_primary`; the alternation, stacking rule and `fibonacci_layout` entry point are unchanged, so the section name remains the Fibonacci card and the acceptance file keeps its name.
+
+- RED: updated `app/layout_tests.blood` first; `env -u DISPLAY BLOOD_TOOLCHAIN=0.0.22 blood test` refused with `rejected unbound_name: half_primary`, exit 2.
+- GREEN: `blood test` `picked=92 passed=92 failed=0`, `blood check` rc 0, `blood lint` 0 findings, `scripts/build --check` rc 0.
+- Acceptance: `tests/fibonacci_check.py` now expects `[0,32,720,868] + [720,32,720,434] + [720,466,720,434]` at 1440x900; `xvfb-run -a --server-args="-screen 0 1600x1000x24" env BITTY_BENCH_PRIVATE_X=1 python3 tests/fibonacci_check.py --plain` rc 0 with focus, reorder, rename, close, add and resize reflow all true.
+- Docs: README and `docs/smoke-tests.md` now describe spiral/halving tiling. Historical card entries above keep the golden-ratio evidence they measured at the time.

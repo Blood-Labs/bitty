@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Fibonacci card acceptance: deterministic golden-ratio tiling, focus, rename,
+"""Fibonacci card acceptance: deterministic halving-spiral tiling, focus, rename,
 reorder, close, add and resize reflow on a private Xvfb display.
 
 Three deterministic shells paint unique truecolor bands, so every assertion is
 made on real pixels of Bitty's own window:
 
-  * initial 1440x900 layout is 890x900 + 550x556 + 550x344 (golden ratio);
+  * initial 1440x900 layout is 720x900 + 720x450 + 720x450 (half each time);
   * Alt+P/N and Alt+H/J/K/L move the white focus frame between those tiles;
   * Ctrl+Left reorders the focused shell and its band moves with it;
   * Alt+A opens the rename prompt, typing and Enter reach i3's window title;
   * Alt+Q closes and reaps one shell and the remaining two reflow;
-  * Alt+W spawns a shell that occupies the next Fibonacci slot;
-  * a window resize reflows all bands to the new golden-ratio geometry;
+  * Alt+W spawns a shell that occupies the next half-spiral slot;
+  * a window resize reflows all bands to the new halving-spiral geometry;
   * WM_DELETE exits 0 with no orphaned PTY children.
 
 Usage:
@@ -55,8 +55,8 @@ STRIP_H = CELL_H
 TILES = 3
 BG_ALPHA = 179
 BG_RGB = (0, 0, 19)
-GOLDEN_NUM = 618
-GOLDEN_DEN = 1000
+HALF_NUM = 500
+HALF_DEN = 1000
 MIN_COLS = 24
 MIN_ROWS = 8
 
@@ -69,10 +69,10 @@ COLORS = {
 }
 
 
-def golden_primary(extent: int) -> int:
+def half_primary(extent: int) -> int:
     if extent < 2:
         return extent
-    part = (extent * GOLDEN_NUM + GOLDEN_DEN // 2) // GOLDEN_DEN
+    part = (extent * HALF_NUM + HALF_DEN // 2) // HALF_DEN
     return max(1, min(extent - 1, part))
 
 
@@ -91,8 +91,8 @@ def fibonacci_layout(width: int, height: int, count: int):
             rects.append((x, y, w, h))
             i += 1
             continue
-        pw = golden_primary(w)
-        ph = golden_primary(h)
+        pw = half_primary(w)
+        ph = half_primary(h)
         if vertical:
             primary = (x, y, pw, h)
             rest = (x + pw, y, w - pw, h)
@@ -113,7 +113,7 @@ def fibonacci_layout(width: int, height: int, count: int):
 
 
 def tiled(width: int, height: int, count: int):
-    """Content rectangles: golden split under the one-row tab strip."""
+    """Content rectangles: half split under the one-row tab strip."""
     rects, stacked = fibonacci_layout(width, height - STRIP_H, count)
     return [(x, y + STRIP_H, w, h) for x, y, w, h in rects], stacked
 
@@ -317,7 +317,7 @@ def stop(bitty, children_seen):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="Check Bitty's Fibonacci tiling on a private Xvfb display.",
+        description="Check Bitty's halving-spiral tiling on a private Xvfb display.",
         epilog="example: xvfb-run -a env BITTY_BENCH_PRIVATE_X=1 python3 tests/fibonacci_check.py",
     )
     parser.add_argument("--binary", default=str(ROOT / "target" / "bitty"),
@@ -399,8 +399,8 @@ def main(argv=None):
         rects, stacked_from = tiled(WIN_W, WIN_H, TILES)
         if stacked_from != TILES:
             return fail(f"three tiles stacked at {WIN_W}x{WIN_H}", args.plain)
-        if rects != [(0, 32, 890, 868), (890, 32, 550, 536), (890, 568, 550, 332)]:
-            return fail(f"unexpected golden layout {rects}", args.plain)
+        if rects != [(0, 32, 720, 868), (720, 32, 720, 434), (720, 466, 720, 434)]:
+            return fail(f"unexpected half-spiral layout {rects}", args.plain)
         result["layout"] = {"rects": rects, "stacked_from": stacked_from}
 
         def check_bands(snap, bands, where):
@@ -526,7 +526,7 @@ def main(argv=None):
             return rc
         result["steps"]["close"] = True
 
-        # New tile: Alt+W spawns shell 4 into the next Fibonacci slot.
+        # New tile: Alt+W spawns shell 4 into the next half-spiral slot.
         send_key(dpy, window, XK.string_to_keysym("w"), state=X.Mod1Mask)
         time.sleep(0.6)
         if wait_for(lambda: (ready / "ready-4").exists(), 5.0) is None:
@@ -540,7 +540,7 @@ def main(argv=None):
             return rc
         result["steps"]["new"] = True
 
-        # Resize reflows every tile to the new golden-ratio geometry.
+        # Resize reflows every tile to the new halving-spiral geometry.
         window.configure(width=1200, height=900)
         dpy.sync()
         time.sleep(0.5)
@@ -573,9 +573,9 @@ def main(argv=None):
         if args.json:
             print(json.dumps(result, sort_keys=True))
         elif args.plain:
-            print("[ok] Fibonacci tiling, focus, rename, reorder, close, add and resize reflow")
+            print("[ok] Halving-spiral tiling, focus, rename, reorder, close, add and resize reflow")
         else:
-            print("✅ Fibonacci tiling, focus, rename, reorder, close, add and resize reflow")
+            print("✅ Halving-spiral tiling, focus, rename, reorder, close, add and resize reflow")
         return EXIT_OK
     finally:
         stop(bitty, seen)

@@ -57,7 +57,7 @@ compositor: pass `--compositor '<binary>'`. Its deliberate RED run,
 | Action | Expected |
 |---|---|
 | `xvfb-run -a env BITTY_BENCH_PRIVATE_X=1 python3 tests/history_check.py --plain` | `[ok] scrollback, selection, primary clipboard, copy and paste work` |
-| `xvfb-run -a --server-args="-screen 0 1600x1000x24" env BITTY_BENCH_PRIVATE_X=1 python3 tests/fibonacci_check.py --plain` | `[ok] Fibonacci tiling, focus, rename, reorder, close, add and resize reflow` |
+| `xvfb-run -a --server-args="-screen 0 1600x1000x24" env BITTY_BENCH_PRIVATE_X=1 python3 tests/fibonacci_check.py --plain` | `[ok] Halving-spiral tiling, focus, rename, reorder, close, add and resize reflow` |
 | `xvfb-run -a env BITTY_BENCH_PRIVATE_X=1 tests/tmux.sh --plain` | `[ok] tmux bindings, custom copy, modified wheels and clean exit preserved` |
 | `xvfb-run -a env BITTY_BENCH_PRIVATE_X=1 python3 tests/graphics_check.py --plain` | `[ok] Kitty PNG fixtures transmit, display, resize, hide and free` |
 | `xvfb-run -a env BITTY_BENCH_PRIVATE_X=1 python3 tests/graphics_check.py --binary target/bitty-minimal --plain` | Exit 3 with `image 1 painted 0 fixture pixels` (the minimal profile has no PNG path) |
@@ -107,7 +107,7 @@ by hand. See `docs/performance.md` for the full protocol.
 | Action | Expected |
 |---|---|
 | Open Bitty over the wallpaper and inspect every monitor | 70% background transparency, opaque text, wallpaper visible through the background |
-| Focus, split, rename, reorder and close tiles with the documented shortcuts | Fibonacci rectangles reflow and the focused title reaches i3 |
+| Focus, split, rename, reorder and close tiles with the documented shortcuts | Spiral rectangles reflow and the focused title reaches i3 |
 | Enter tmux and use `Alt+W/P/N`, `Ctrl+Left/Right`, modified wheels, `Ctrl+Space` and `Ctrl+Shift+C` | tmux bindings survive and the custom `ESC[99~` sequence arrives |
 | Preview a PNG through Banger (`BITTY_GRAPHICS=1`) | The image transmits, displays, resizes, hides and frees without stale pixels |
 | Close panes and then the window | No orphaned Fish, tmux, Bitty or Xvfb process remains |

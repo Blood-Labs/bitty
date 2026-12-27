@@ -1,6 +1,6 @@
 # Bitty
 
-**A transparent, Fibonacci-tiled terminal written in Blood, benchmarked against Kitty's startup.**
+**A transparent, spiral-tiled terminal written in Blood, benchmarked against Kitty's startup.**
 
 Bitty is a side-by-side experiment, not a replacement: it installs as its own `bitty` executable, leaves Kitty and i3 untouched, and measures whether it can put a usable Fish prompt on screen faster than Kitty.
 
@@ -8,7 +8,7 @@ It is aimed at tiling-window-manager users who want translucent, tiled shells wi
 
 ## Current status
 
-Every implementation card through `optimize` has landed and is independently verified: the transparent X11 window, interactive Fish sessions over a PTY, VT rendering through Xft, input and tmux forwarding, appearance parity, scrollback and clipboard, Fibonacci tiling, Kitty PNG previews, `BITTY_GRAPHICS` export, compile-time profiles and the measured startup optimization. The `delivery` card adds these docs, the side-by-side installer and the fixture provenance note.
+Every implementation card through `optimize` has landed and is independently verified: the transparent X11 window, interactive Fish sessions over a PTY, VT rendering through Xft, input and tmux forwarding, appearance parity, scrollback and clipboard, spiral tiling, Kitty PNG previews, `BITTY_GRAPHICS` export, compile-time profiles and the measured startup optimization. The `delivery` card adds these docs, the side-by-side installer and the fixture provenance note.
 
 A plain `bitty` is the interactive entry: with a usable `DISPLAY` it opens the tiled Fish session and runs until you close the window or exit the last shell, then exits 0 with no output. An unusable `DISPLAY` exits 3 with one actionable stderr line, and a host without `DISPLAY` keeps the silent bootstrap exit 0. `BITTY_SESSION_DEMO_MS=<ms>` stays the bounded verification mode with its JSON diagnostics.
 
@@ -21,7 +21,7 @@ One honest gap remains:
 | Area | Behavior |
 |---|---|
 | Window | 32-bit ARGB visual, 70% background opacity, opaque text, pywal Kitty palette, Hack Nerd Font Mono 19 pt |
-| Layout | Deterministic Fibonacci tiling with a one-row tab strip; the strip hides when one shell remains |
+| Layout | Deterministic halving-spiral tiling with a one-row tab strip; the strip hides when one shell remains |
 | Shells | Fish on a private PTY per tile; reaping on close, resize and window exit |
 | Input | Keyboard, mouse, focus reports, bracketed paste and terminal replies routed through the VT |
 | Shortcuts | `Alt+W` new, `Alt+P`/`N` prev/next, `Alt+H/J/K/L` directional focus, `Alt+A` rename, `Alt+Q` close, `Ctrl+Left/Right` reorder, `Ctrl+Shift+R` rename alternate, `Alt+Right` focus-right; tmux translation when tmux owns the foreground |

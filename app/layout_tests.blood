@@ -1,14 +1,14 @@
-/// Fibonacci card regression: golden-ratio geometry stays exact, deterministic
+/// Fibonacci card regression: halving-spiral geometry stays exact, deterministic
 /// and inside the window, and overflow shells share one stacked rectangle.
 namespace bitty
 
-test "golden split rounds nearest and keeps both pieces" {
-    assert golden_primary(1440u32) == 890u32
-    assert golden_primary(900u32) == 556u32
-    assert golden_primary(960u32) == 593u32
-    assert golden_primary(2u32) == 1u32
-    assert golden_primary(1u32) == 1u32
-    assert golden_primary(0u32) == 0u32
+test "half split rounds nearest and keeps both pieces" {
+    assert half_primary(1440u32) == 720u32
+    assert half_primary(900u32) == 450u32
+    assert half_primary(960u32) == 480u32
+    assert half_primary(2u32) == 1u32
+    assert half_primary(1u32) == 1u32
+    assert half_primary(0u32) == 0u32
 }
 
 test "three tiles at 1440x900 follow the plan geometry exactly" {
@@ -16,29 +16,29 @@ test "three tiles at 1440x900 follow the plan geometry exactly" {
     assert l.count() == 3u64
     assert !l.stacked()
     let first: Rect = l.rect(0u64)
-    assert first == Rect { x: 0u32, y: 0u32, w: 890u32, h: 900u32 }
+    assert first == Rect { x: 0u32, y: 0u32, w: 720u32, h: 900u32 }
     let second: Rect = l.rect(1u64)
-    assert second == Rect { x: 890u32, y: 0u32, w: 550u32, h: 556u32 }
+    assert second == Rect { x: 720u32, y: 0u32, w: 720u32, h: 450u32 }
     let third: Rect = l.rect(2u64)
-    assert third == Rect { x: 890u32, y: 556u32, w: 550u32, h: 344u32 }
+    assert third == Rect { x: 720u32, y: 450u32, w: 720u32, h: 450u32 }
 }
 
 test "inset shifts tiles without changing their sizes" {
     let l: Layout = fibonacci_layout(1440u32, 868u32, 3u64, 16u32, 32u32)
     let shifted: Layout = Layout.inset(l, 0u32, 32u32)
     assert shifted.count() == 3u64
-    assert shifted.rect(0u64) == Rect { x: 0u32, y: 32u32, w: 890u32, h: 868u32 }
-    assert shifted.rect(1u64) == Rect { x: 890u32, y: 32u32, w: 550u32, h: 536u32 }
-    assert shifted.rect(2u64) == Rect { x: 890u32, y: 568u32, w: 550u32, h: 332u32 }
+    assert shifted.rect(0u64) == Rect { x: 0u32, y: 32u32, w: 720u32, h: 868u32 }
+    assert shifted.rect(1u64) == Rect { x: 720u32, y: 32u32, w: 720u32, h: 434u32 }
+    assert shifted.rect(2u64) == Rect { x: 720u32, y: 466u32, w: 720u32, h: 434u32 }
     assert !shifted.stacked()
 }
 
 test "two tiles fill the window without dead space" {
     let l: Layout = fibonacci_layout(960u32, 600u32, 2u64, 16u32, 32u32)
     assert l.count() == 2u64
-    assert l.rect(0u64) == Rect { x: 0u32, y: 0u32, w: 593u32, h: 600u32 }
-    assert l.rect(1u64) == Rect { x: 593u32, y: 0u32, w: 367u32, h: 600u32 }
-    assert Rect.right(l.rect(0u64)) == 593u32
+    assert l.rect(0u64) == Rect { x: 0u32, y: 0u32, w: 480u32, h: 600u32 }
+    assert l.rect(1u64) == Rect { x: 480u32, y: 0u32, w: 480u32, h: 600u32 }
+    assert Rect.right(l.rect(0u64)) == 480u32
     assert Rect.right(l.rect(1u64)) == 960u32
     assert Rect.bottom(l.rect(1u64)) == 600u32
 }
@@ -60,14 +60,14 @@ test "four tiles cover a wide window with no overlap" {
 }
 
 test "overflow shells stack on the remainder at narrow widths" {
-    let l: Layout = fibonacci_layout(960u32, 600u32, 3u64, 16u32, 32u32)
-    assert l.count() == 3u64
+    let l: Layout = fibonacci_layout(960u32, 600u32, 5u64, 16u32, 32u32)
+    assert l.count() == 5u64
     assert l.stacked()
-    assert l.stacked_from() == 1u64
-    assert l.rect(1u64) == l.rect(2u64)
-    assert l.rect(0u64).w == 593u32
-    let again: Layout = fibonacci_layout(960u32, 600u32, 3u64, 16u32, 32u32)
-    assert again.rect(1u64) == l.rect(1u64)
+    assert l.stacked_from() == 3u64
+    assert l.rect(3u64) == l.rect(4u64)
+    assert l.rect(0u64).w == 480u32
+    let again: Layout = fibonacci_layout(960u32, 600u32, 5u64, 16u32, 32u32)
+    assert again.rect(3u64) == l.rect(3u64)
     assert again.stacked_from() == l.stacked_from()
 }
 
@@ -82,7 +82,7 @@ test "layout is deterministic across repeats and cell metrics" {
     assert a.stacked() == b.stacked()
     assert fibonacci_layout(1440u32, 900u32, 0u64, 16u32, 32u32).count() == 0u64
     let degenerate: Layout = fibonacci_layout(1440u32, 900u32, 2u64, 0u32, 0u32)
-    assert degenerate.rect(0u64).w == 890u32
+    assert degenerate.rect(0u64).w == 720u32
 }
 
 test "hit testing and containment stay inside rectangles" {

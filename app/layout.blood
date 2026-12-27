@@ -1,8 +1,8 @@
-/// Fibonacci card: the deterministic golden-ratio tiling that Bitty's shells
+/// Fibonacci card: the deterministic halving-spiral tiling that Bitty's shells
 /// live in. Geometry is pure integer math over one window rectangle, so the
 /// layout can be tested without X11, Xft or a PTY. Each new tile splits the
-/// remaining rectangle clockwise; when the next tile would fall below the
-/// plan's 24-column/8-row minimum, the remaining shells share one stacked
+/// remaining rectangle clockwise by half; when the next tile would fall below
+/// the plan's 24-column/8-row minimum, the remaining shells share one stacked
 /// rectangle and only the focused one is painted.
 namespace bitty
 
@@ -10,10 +10,10 @@ namespace bitty
 pub const TILE_MIN_COLS: u64 = 24u64
 pub const TILE_MIN_ROWS: u64 = 8u64
 
-/// The golden-ratio share (1/phi) used for every split, as an exact integer
-/// ratio so the geometry is deterministic across platforms.
-pub const GOLDEN_NUM: u64 = 618u64
-pub const GOLDEN_DEN: u64 = 1000u64
+/// The half share used for every split, as an exact integer ratio so the
+/// geometry is deterministic across platforms.
+pub const HALF_NUM: u64 = 500u64
+pub const HALF_DEN: u64 = 1000u64
 
 /// A window-pixel rectangle: origin plus size.
 @derive(Copy, Eq)
@@ -50,13 +50,13 @@ pub fn Rect.contains(r: Rect, x: i32, y: i32) -> bool {
         && y.to_u32() >= r.y && y.to_u32() < Rect.bottom(r)
 }
 
-/// Primary share of one split: `extent * 618 / 1000` rounded to nearest,
+/// Primary share of one split: `extent * 500 / 1000` rounded to nearest,
 /// clamped so both pieces stay at least one pixel wide.
-pub fn golden_primary(extent: u32) -> u32 {
+pub fn half_primary(extent: u32) -> u32 {
     if extent < 2u32 {
         return if extent == 0u32 { 0u32 } else { 1u32 }
     }
-    let raw: u64 = (extent.to_u64() * GOLDEN_NUM + GOLDEN_DEN / 2u64) / GOLDEN_DEN
+    let raw: u64 = (extent.to_u64() * HALF_NUM + HALF_DEN / 2u64) / HALF_DEN
     let lo: u64 = 1u64
     let hi: u64 = extent.to_u64() - 1u64
     let part: u64 = if raw < lo { lo } else if raw > hi { hi } else { raw }
@@ -119,14 +119,14 @@ pub fn Layout.hit(l: Layout, x: i32, y: i32) -> Option<u64> {
     .None
 }
 
-/// Clockwise Fibonacci split of `width`x`height` into `count` tiles.
+/// Clockwise halving spiral of `width`x`height` into `count` tiles.
 ///
-/// Tile 0 takes the golden share of the full rectangle and the split axis
-/// alternates vertical/horizontal as the remainder shrinks. The last tiled
-/// shell always owns the whole remainder, so two tiles fill the window. When
-/// at least two shells are still unplaced and the next rectangle would fall
-/// below the 24x8 minimum, the split stops: the remaining shells stack on that
-/// remainder and `stacked_from` names the first stacked shell.
+/// Tile 0 takes half of the full rectangle and the split axis alternates
+/// vertical/horizontal as the remainder shrinks. The last tiled shell always
+/// owns the whole remainder, so two tiles fill the window. When at least two
+/// shells are still unplaced and the next rectangle would fall below the 24x8
+/// minimum, the split stops: the remaining shells stack on that remainder and
+/// `stacked_from` names the first stacked shell.
 pub fn fibonacci_layout(width: u32, height: u32, count: u64,
                         cell_w: u32, cell_h: u32) -> Layout {
     let rects: Vec<Rect> = Vec.new<Rect>()
@@ -150,8 +150,8 @@ pub fn fibonacci_layout(width: u32, height: u32, count: u64,
             i += 1u64
             continue
         }
-        let pw: u32 = golden_primary(w)
-        let ph: u32 = golden_primary(h)
+        let pw: u32 = half_primary(w)
+        let ph: u32 = half_primary(h)
         let primary: Rect = if vertical {
             Rect { x, y, w: pw, h }
         } else {
