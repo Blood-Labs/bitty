@@ -17,6 +17,8 @@ Checks:
   * default foreground text paints theme-coloured glyph pixels;
   * a colour emoji, a CJK glyph and a coloured emoji cell paint through the
     fallback fonts on both the base and the zoomed frame;
+  * the same `M` draws in four different shapes for regular, bold, italic and
+    bold-italic, and bold paints more bright pixels than regular;
   * the block cursor is white with black text;
   * zoom +1 point reloads the font, changes cell metrics and reflows the grid;
   * Bitty exits 0 and its window is gone.
@@ -403,6 +405,26 @@ def main(argv=None):
             return fail(f"emoji cell bottom-right pixel {emoji_blue}, "
                         f"want {expected['ansi'][4]}", args.plain)
         result["steps"]["fallback"] = {"emoji_red": emoji_red, "cjk_bright": cjk_bright}
+
+        faces = (("regular", 0), ("bold", 2), ("italic", 4), ("bold_italic", 6))
+        face_cells = {}
+        face_bright = {}
+        for name, face_col in faces:
+            pixels = a.cell(face_col, 4, cw, ch)
+            face_cells[name] = pixels
+            face_bright[name] = sum(
+                1 for p in pixels
+                if p is not None and p[3] >= 250 and sum(p[:3]) > 450
+            )
+        for index, (first, _) in enumerate(faces):
+            for second, _ in faces[index + 1:]:
+                if face_cells[first] == face_cells[second]:
+                    return fail(f"{first} and {second} M painted the same pixels",
+                                args.plain)
+        if face_bright["bold"] <= face_bright["regular"]:
+            return fail(f"bold M painted {face_bright['bold']} bright pixels, "
+                        f"regular painted {face_bright['regular']}", args.plain)
+        result["steps"]["faces"] = face_bright
 
         zoom = next_event(lines, time.monotonic() + max(3.0, (args.hold_ms / 1000.0) + 2.0),
                           "zoom")

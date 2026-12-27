@@ -42,6 +42,9 @@ typedef struct BittyRender {
     /* Lazily opened per-glyph fallbacks. Emoji keep colour bitmaps; the other
        slots are per-cell-width system faces chosen by charset. */
     XftFont *emoji;
+    /* Bold (bit 0) and italic (bit 1) faces of the configured family, opened
+       lazily. Slot 0 stays empty because `font` is the regular face. */
+    XftFont *faces[4];
     XftFont *fallback[BITTY_RENDER_FALLBACK];
     uint32_t fallback_cells[BITTY_RENDER_FALLBACK];
     uint32_t fallback_len;
@@ -232,9 +235,31 @@ static XftFont *bitty_fit_face(BittyRender *r, XftFont *font, const char *name,
     return fitted;
 }
 
+/* Open one bold and/or italic face of the configured family: the same family
+   with the `:bold` and `:italic` traits appended before the size. */
+static XftFont *bitty_open_face(BittyRender *r, uint32_t face) {
+    const char *bold = (face & 1u) != 0u ? ":bold" : "";
+    const char *italic = (face & 2u) != 0u ? ":italic" : "";
+    size_t room = strlen(r->family) + strlen(bold) + strlen(italic) + 1u;
+    char *name = (char *)malloc(room);
+    if (name == NULL) {
+        return NULL;
+    }
+    snprintf(name, room, "%s%s%s", r->family, bold, italic);
+    XftFont *font = bitty_open_at(r, name, 0u, r->size_pt * 10u);
+    free(name);
+    return font;
+}
+
 /* Close every lazily opened face and forget which scalars had no glyph, so a
    zoom starts from a clean size and a fresh pattern. */
 static void bitty_close_faces(BittyRender *r) {
+    for (uint32_t i = 0; i < 4u; i++) {
+        if (r->faces[i] != NULL) {
+            XftFontClose(r->dpy, r->faces[i]);
+            r->faces[i] = NULL;
+        }
+    }
     for (uint32_t i = 0; i < BITTY_RENDER_FALLBACK; i++) {
         if (r->fallback[i] != NULL) {
             XftFontClose(r->dpy, r->fallback[i]);
@@ -494,11 +519,12 @@ static uint32_t bitty_run_info(const uint8_t *bytes, uint64_t len, uint64_t *fir
     return cp;
 }
 
-/* Pick the font for one cell's first scalar: colour emoji, the primary face,
-   a known-missing scalar, an open fallback or a newly opened charset fallback.
-   Returns NULL only when the colour cache itself fails. */
-static XftFont *bitty_pick_face(BittyRender *r, uint32_t cp, uint32_t cells, int variation,
-                                const uint8_t *bytes, uint64_t first_len) {
+/* Pick the font for one cell's first scalar: colour emoji, the cell's bold or
+   italic face, the primary face, a known-missing scalar, an open fallback or a
+   newly opened charset fallback. Returns NULL only when the colour cache itself
+   fails. */
+static XftFont *bitty_pick_face(BittyRender *r, uint32_t face, uint32_t cp, uint32_t cells,
+                                int variation, const uint8_t *bytes, uint64_t first_len) {
     int emoji_shape = (cells == 2u
                        && ((cp >= 0x2300u && cp <= 0x2BFFu) || (cp >= 0x1F000u && cp <= 0x1FAFFu)))
                       || variation != 0;
@@ -509,6 +535,14 @@ static XftFont *bitty_pick_face(BittyRender *r, uint32_t cp, uint32_t cells, int
         if (r->emoji != NULL && XftCharExists(r->dpy, r->emoji, (FcChar32)cp) != 0) {
             r->emoji = bitty_fit_face(r, r->emoji, "emoji", 0u, bytes, first_len, cells);
             return r->emoji;
+        }
+    }
+    if (face != 0u) {
+        if (r->faces[face] == NULL) {
+            r->faces[face] = bitty_open_face(r, face);
+        }
+        if (r->faces[face] != NULL && XftCharExists(r->dpy, r->faces[face], (FcChar32)cp) != 0) {
+            return r->faces[face];
         }
     }
     if (XftCharExists(r->dpy, r->font, (FcChar32)cp) != 0) {
@@ -565,7 +599,7 @@ int32_t bitty_render_cell(uint64_t handle, uint32_t x, uint32_t baseline, uint32
     if (cp == 0u) {
         return bitty_render_text(handle, x, baseline, argb, bytes, len);
     }
-    XftFont *font = bitty_pick_face(r, cp, cells, variation, bytes, first_len);
+    XftFont *font = bitty_pick_face(r, face, cp, cells, variation, bytes, first_len);
     if (font == NULL) {
         return 2;
     }

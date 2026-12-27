@@ -33,9 +33,11 @@ pub const DEMO_STEP: str = "\x1b[1;1H\x1b[42m          \x1b[0m\x1b[1;3H"
 /// writes default-foreground text, row 2 parks the steady block cursor on a
 /// `#` so the white block and black cursor text are both observable, and row
 /// 3 draws a colour emoji, a CJK glyph and a colour emoji on a blue cell so
-/// fallback fonts and per-glyph cell widths are observable in pixels.
+/// fallback fonts and per-glyph cell widths are observable in pixels, and row
+/// 4 draws the same `M` in the regular, bold, italic and bold-italic faces so
+/// the face selection is observable in pixels.
 pub const APPEARANCE_INITIAL: str =
-    "\x1b[1;1H\x1b[40m  \x1b[41m  \x1b[42m  \x1b[43m  \x1b[44m  \x1b[45m  \x1b[46m  \x1b[47m  \x1b[100m  \x1b[101m  \x1b[102m  \x1b[103m  \x1b[104m  \x1b[105m  \x1b[106m  \x1b[107m  \x1b[0m\x1b[2;1Happearance 19pt\x1b[3;1H#\x1b[4;1H🩸 中 \x1b[44m🩸\x1b[0m\x1b[3;1H"
+    "\x1b[1;1H\x1b[40m  \x1b[41m  \x1b[42m  \x1b[43m  \x1b[44m  \x1b[45m  \x1b[46m  \x1b[47m  \x1b[100m  \x1b[101m  \x1b[102m  \x1b[103m  \x1b[104m  \x1b[105m  \x1b[106m  \x1b[107m  \x1b[0m\x1b[2;1Happearance 19pt\x1b[3;1H#\x1b[4;1H🩸 中 \x1b[44m🩸\x1b[0m\x1b[5;1HM \x1b[1mM\x1b[0m \x1b[3mM\x1b[0m \x1b[1;3mM\x1b[0m\x1b[3;1H"
 
 /// Pack unpremultiplied channels into one ARGB word.
 pub fn argb(a: u8, r: u8, g: u8, b: u8) -> u32 {
@@ -293,6 +295,10 @@ priv fn draw_row(v: View, row: u64) -> bool needs { native.Renderer } {
                 .None => false,
             }
             let style: vt.Style = v.term.style_at(row, col)
+            let face: u32 = if style.has_attr(vt.ATTR_BOLD) { 1u32 } else { 0u32 }
+            if style.has_attr(vt.ATTR_ITALIC) {
+                face = face | 2u32
+            }
             let reverse: bool = style.has_attr(vt.ATTR_REVERSE)
             let fg_color: vt.Color = if reverse { style.bg() } else { style.fg() }
             let bg_color: vt.Color = if reverse { style.fg() } else { style.bg() }
@@ -325,7 +331,7 @@ priv fn draw_row(v: View, row: u64) -> bool needs { native.Renderer } {
                 if text.len > 0u64 {
                     if native.Renderer.cell(s.render, x, y + s.ascent,
                             argb(0xFFu8, CURSOR_TEXT_R, CURSOR_TEXT_G, CURSOR_TEXT_B),
-                            span, 0u32, text) != 0i32 {
+                            span, face, text) != 0i32 {
                         ok = false
                     }
                 }
@@ -335,7 +341,7 @@ priv fn draw_row(v: View, row: u64) -> bool needs { native.Renderer } {
                     let fg_paint: vt.Rgb = if selected { theme.selection_fg } else { fg }
                     if native.Renderer.cell(s.render, x, y + s.ascent,
                             argb(0xFFu8, fg_paint.r, fg_paint.g, fg_paint.b),
-                            span, 0u32, text) != 0i32 {
+                            span, face, text) != 0i32 {
                         ok = false
                     }
                 }

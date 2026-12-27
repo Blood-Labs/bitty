@@ -130,7 +130,7 @@ If you installed from a checkout without the manifest, remove `target/bitty` and
 ## Known limitations
 
 - The idle loop is a 10 ms poll slice (~1.0% CPU with three panes), not the plan's blocking event loop.
-- Bold/italic/underline/strike/blink faces, wide-CJK fallback and colour emoji are not drawn.
+- Underline, strike and blink faces, ZWJ emoji sequences and font fallback in tab and tile titles are not drawn.
 - Images are absolute placements only; no Unicode placeholder runs, relative children, animation or z-order below text.
 - Clipboard transfers are ordinary properties only: no INCR, `COMPOUND_TEXT` or multi-format negotiation; writes truncate at 64 KiB and foreign reads at 4 KiB.
 - tmux 3.4 is the only multiplexer exercised; nested tmux and Zellij/screen are out of scope.
