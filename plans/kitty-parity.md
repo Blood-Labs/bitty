@@ -31,7 +31,7 @@ opencode run -m opendesign/deepseek-v4.1-flash-eco --title "Orchestrate kitty-pa
 
 | Order | Card | Repo |
 |---|---|---|
-| 1 | [ ] `blend-check` | bitty |
+| 1 | [x] `blend-check` | bitty |
 | 2 | [ ] `glyph-contract` | bitty |
 | 3 | [ ] `font-fallback` | bitty |
 | 4 | [ ] `font-faces` | bitty |
