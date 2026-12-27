@@ -38,6 +38,7 @@ Each GUI harness refuses a non-private display with exit `4`.
 | Action | Expected |
 |---|---|
 | `xvfb-run -a env BITTY_BENCH_PRIVATE_X=1 python3 tests/window_check.py --plain` | `[ok] transparent ARGB window opened, resized and closed` |
+| `xvfb-run -a env BITTY_BENCH_PRIVATE_X=1 python3 tests/blend_check.py --plain` | `[ok] wallpaper blends through Bitty and survives a compositor restart` |
 | `xvfb-run -a env BITTY_BENCH_PRIVATE_X=1 python3 tests/default_run_check.py --plain` | `[ok]` for every default-run step: a mapped window from Bitty's `_NET_WM_PID`, an interactive Fish child on a PTY, an `XSendEvent`-typed proof file, a silent exit 0 after `WM_DELETE_WINDOW`, reaped child, no window, a silent headless exit 0, and exit 3 with one display line |
 | `xvfb-run -a env BITTY_BENCH_PRIVATE_X=1 python3 tests/render_check.py --plain` | `[ok] VT cells, colours, Unicode, cursor and dirty rows rendered through Xft` |
 | `xvfb-run -a env BITTY_BENCH_PRIVATE_X=1 python3 tests/session_check.py --plain` | `[ok] Fish session starts, accepts typed input, exits and reaps cleanly` |
@@ -46,6 +47,10 @@ Each GUI harness refuses a non-private display with exit `4`.
 
 `tests/appearance_check.py` reads the owner's Kitty files, so it is a desktop
 acceptance check; on a machine without that configuration it exits `2` as usage.
+
+`tests/blend_check.py` is also the acceptance gate for a replacement
+compositor: pass `--compositor '<binary>'`. Its deliberate RED run,
+`--compositor 'sleep 30'`, exits 3 with `no compositor owns _NET_WM_CM_S0`.
 
 ## History, layout, tmux and images
 
