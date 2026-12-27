@@ -30,10 +30,12 @@ pub const DEMO_INITIAL: str =
 pub const DEMO_STEP: str = "\x1b[1;1H\x1b[42m          \x1b[0m\x1b[1;3H"
 
 /// Appearance demo frame: row 0 paints the 16 theme ANSI swatches, row 1
-/// writes default-foreground text and row 2 parks the steady block cursor on
-/// a `#` so the white block and black cursor text are both observable.
+/// writes default-foreground text, row 2 parks the steady block cursor on a
+/// `#` so the white block and black cursor text are both observable, and row
+/// 3 draws a colour emoji, a CJK glyph and a colour emoji on a blue cell so
+/// fallback fonts and per-glyph cell widths are observable in pixels.
 pub const APPEARANCE_INITIAL: str =
-    "\x1b[1;1H\x1b[40m  \x1b[41m  \x1b[42m  \x1b[43m  \x1b[44m  \x1b[45m  \x1b[46m  \x1b[47m  \x1b[100m  \x1b[101m  \x1b[102m  \x1b[103m  \x1b[104m  \x1b[105m  \x1b[106m  \x1b[107m  \x1b[0m\x1b[2;1Happearance 19pt\x1b[3;1H#\x1b[3;1H"
+    "\x1b[1;1H\x1b[40m  \x1b[41m  \x1b[42m  \x1b[43m  \x1b[44m  \x1b[45m  \x1b[46m  \x1b[47m  \x1b[100m  \x1b[101m  \x1b[102m  \x1b[103m  \x1b[104m  \x1b[105m  \x1b[106m  \x1b[107m  \x1b[0m\x1b[2;1Happearance 19pt\x1b[3;1H#\x1b[4;1H🩸 中 \x1b[44m🩸\x1b[0m\x1b[3;1H"
 
 /// Pack unpremultiplied channels into one ARGB word.
 pub fn argb(a: u8, r: u8, g: u8, b: u8) -> u32 {

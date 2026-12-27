@@ -15,6 +15,8 @@ Checks:
     alpha 179 (70%);
   * all 16 ANSI swatches paint opaque theme colours;
   * default foreground text paints theme-coloured glyph pixels;
+  * a colour emoji, a CJK glyph and a coloured emoji cell paint through the
+    fallback fonts on both the base and the zoomed frame;
   * the block cursor is white with black text;
   * zoom +1 point reloads the font, changes cell metrics and reflows the grid;
   * Bitty exits 0 and its window is gone.
@@ -378,6 +380,30 @@ def main(argv=None):
             return fail(f"cursor text painted {dark} black pixels, want >= 5", args.plain)
         result["steps"]["cursor"] = {"white": white, "black": dark}
 
+        emoji_red = sum(
+            1
+            for col in (0, 1)
+            for p in a.cell(col, 3, cw, ch)
+            if p is not None and p[0] > 150 and p[2] < 100
+        )
+        if emoji_red < 100:
+            return fail(f"colour emoji painted {emoji_red} red pixels, want >= 100",
+                        args.plain)
+        cjk_bright = sum(
+            1
+            for col in (3, 4)
+            for p in a.cell(col, 3, cw, ch)
+            if p is not None and p[3] >= 250 and sum(p[:3]) > 450
+        )
+        if cjk_bright < 60:
+            return fail(f"CJK fallback painted {cjk_bright} bright pixels, want >= 60",
+                        args.plain)
+        emoji_blue = a.pixel(8 * cw - 1, 4 * ch - 1)
+        if emoji_blue is None or emoji_blue[3] != 255 or emoji_blue[:3] != expected["ansi"][4]:
+            return fail(f"emoji cell bottom-right pixel {emoji_blue}, "
+                        f"want {expected['ansi'][4]}", args.plain)
+        result["steps"]["fallback"] = {"emoji_red": emoji_red, "cjk_bright": cjk_bright}
+
         zoom = next_event(lines, time.monotonic() + max(3.0, (args.hold_ms / 1000.0) + 2.0),
                           "zoom")
         if zoom is None:
@@ -418,6 +444,15 @@ def main(argv=None):
             if hits * 2 < len(cell):
                 return fail(f"zoomed ANSI swatch {idx} painted {hits} {colour} pixels",
                             args.plain)
+        zoom_red = sum(
+            1
+            for col in (0, 1)
+            for p in b.cell(col, 3, zoom_cw, zoom_ch)
+            if p is not None and p[0] > 150 and p[2] < 100
+        )
+        if zoom_red < 100:
+            return fail(f"zoomed colour emoji painted {zoom_red} red pixels, want >= 100",
+                        args.plain)
 
         status = bitty.wait(timeout=max(2.0, (args.hold_ms / 1000.0) + 3.0))
         if status != 0:
