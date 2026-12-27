@@ -67,7 +67,8 @@ COLORS = {
     4: (210, 180, 40),
     5: (180, 60, 210),
 }
-CURSOR_RGB = (0xEA, 0x2A, 0x43)
+FOCUS_RGB = (0xEA, 0x2A, 0x43)
+WHITE_RGB = (255, 255, 255)
 
 
 def half_primary(extent: int) -> int:
@@ -292,7 +293,7 @@ class Snapshot:
             (x, y, x + 2, y + h),
             (x + w - 2, y, x + w, y + h),
         ]
-        return sum(self.count(CURSOR_RGB, *strip, tolerance=tolerance) for strip in strips)
+        return sum(self.count(FOCUS_RGB, *strip, tolerance=tolerance) for strip in strips)
 
 
 def fail(message, plain):
@@ -439,7 +440,7 @@ def main(argv=None):
             if snap.frame(other) > 100:
                 return fail("more than one focus frame is painted", args.plain)
         slot = WIN_W // TILES
-        strip_focus = snap.count(CURSOR_RGB, 2 * slot, 0, WIN_W, STRIP_H)
+        strip_focus = snap.count(WHITE_RGB, 2 * slot, 0, WIN_W, STRIP_H)
         if strip_focus < 4000:
             return fail(f"focused tab slot has {strip_focus} strip pixels, want >= 4000", args.plain)
         result["steps"]["layout"] = True
@@ -497,7 +498,7 @@ def main(argv=None):
         time.sleep(0.2)
         snapshot_mid = Snapshot(window)
         row_y = rects[0][1] + rects[0][3] - CELL_H
-        overlay = snapshot_mid.count(CURSOR_RGB, rects[0][0] + 8, row_y + 2,
+        overlay = snapshot_mid.count(WHITE_RGB, rects[0][0] + 8, row_y + 2,
                                      rects[0][0] + 300, row_y + CELL_H - 4, tolerance=12)
         if overlay < 300:
             return fail(f"rename prompt painted {overlay} text pixels, want >= 300", args.plain)

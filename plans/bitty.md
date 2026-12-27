@@ -912,3 +912,11 @@ Kevin asked for the cursor in one Blood colour, chosen from the local Bloodwork 
 - GREEN: `blood test` `picked=92 passed=92 failed=0`, `blood check` rc 0, `scripts/build --check` rc 0.
 - Pixel acceptance: `appearance_check` rc 0 (Blood-red cursor and cursor text, Kitty font/opacity/palette and zoom still pinned), `render_check` rc 0 (cursor block pixel is `#ea2a43`), `fibonacci_check` rc 0 (focus frame, focused tab and rename prompt now count blood-red pixels), `input_check` rc 0 and `default_run_check` rc 0.
 - The cursor colour also drives the focused tab strip, pane focus frame and rename prompt because those already reused `theme.cursor`; no second accent colour was introduced.
+
+### Correction: outline only, cursor stays white (2026-12-26)
+
+Kevin clarified that only the focused pane outline should be Blood red; the cursor must stay as it was. `theme.blood` restored `CURSOR_*` to Kitty's white and `CURSOR_TEXT_*` to black, pinned `FOCUS_*` to Bloodwork's `--red` `#ea2a43`, and `draw_focus_frame` now uses those constants instead of `theme.cursor`. The focused tab strip, cursor block and rename prompt therefore stay on the Kitty cursor colour; only the two-pixel pane frame is red.
+
+- RED: updated `app/theme_tests.blood` first for white cursor plus `FOCUS_*`; `blood test` refused with `rejected unbound_name: FOCUS_R`, exit 2.
+- GREEN: `blood test` `picked=92 passed=92 failed=0`, `blood check` rc 0.
+- Pixel acceptance: `appearance_check` rc 0 with the Kitty white cursor, `render_check` rc 0 with the white cursor block, `fibonacci_check` rc 0 counting the blood-red frame and white tab/rename pixels, `input_check` rc 0.

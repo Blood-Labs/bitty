@@ -1,15 +1,17 @@
-/// Appearance card: the desktop colour theme. Background, foreground and the
-/// 16 ANSI colours mirror the pywal palette that
-/// `~/.config/kitty/kitty.conf` includes. The cursor instead uses Blood's
-/// palette (`--red` #ea2a43 and `--ground` #0a0a0a) from the local Bloodwork
-/// site, so it reads as one blood-red block rather than Kitty's white.
+/// Appearance card: the desktop colour theme. Background, foreground, cursor
+/// and the 16 ANSI colours mirror the pywal palette that
+/// `~/.config/kitty/kitty.conf` includes, with Kitty's own overrides
+/// (`cursor #ffffff`, `cursor_text_color #000000`) winning over the pywal ones.
+/// The pane outline alone uses Blood's `--red` #ea2a43 from the local Bloodwork
+/// site, so the focused pane reads as a blood-red frame without repainting the
+/// cursor.
 ///
 /// This is one owner for the background, foreground, cursor and 16 ANSI colours:
 /// the renderer's row erasure, default text and cursor block all resolve here,
 /// and no second `0x1E1E1E` constant is left behind. Verification:
-/// `tests/appearance_check.py` compares the reported background, foreground and
-/// ANSI colours with the live Kitty files and pins the cursor to Blood's red, so
-/// a stale palette fails instead of silently drifting.
+/// `tests/appearance_check.py` compares the reported background, foreground,
+/// cursor and ANSI colours with the live Kitty files and pins the outline to
+/// Blood's red, so a stale palette fails instead of silently drifting.
 namespace bitty
 
 /// Background/foreground/cursor channels as compile-time constants, so the
@@ -20,12 +22,15 @@ pub const BACKGROUND_B: u8 = 0x1Bu8
 pub const FOREGROUND_R: u8 = 0xD8u8
 pub const FOREGROUND_G: u8 = 0xDAu8
 pub const FOREGROUND_B: u8 = 0xDFu8
-pub const CURSOR_R: u8 = 0xEAu8
-pub const CURSOR_G: u8 = 0x2Au8
-pub const CURSOR_B: u8 = 0x43u8
-pub const CURSOR_TEXT_R: u8 = 0x0Au8
-pub const CURSOR_TEXT_G: u8 = 0x0Au8
-pub const CURSOR_TEXT_B: u8 = 0x0Au8
+pub const CURSOR_R: u8 = 0xFFu8
+pub const CURSOR_G: u8 = 0xFFu8
+pub const CURSOR_B: u8 = 0xFFu8
+pub const CURSOR_TEXT_R: u8 = 0x00u8
+pub const CURSOR_TEXT_G: u8 = 0x00u8
+pub const CURSOR_TEXT_B: u8 = 0x00u8
+pub const FOCUS_R: u8 = 0xEAu8
+pub const FOCUS_G: u8 = 0x2Au8
+pub const FOCUS_B: u8 = 0x43u8
 
 /// Kitty's `selection_foreground #000000` / `selection_background #ffffff`.
 pub const SELECTION_FG_R: u8 = 0x00u8

@@ -31,7 +31,7 @@ pub const DEMO_STEP: str = "\x1b[1;1H\x1b[42m          \x1b[0m\x1b[1;3H"
 
 /// Appearance demo frame: row 0 paints the 16 theme ANSI swatches, row 1
 /// writes default-foreground text, row 2 parks the steady block cursor on a
-/// `#` so the blood block and near-black cursor text are both observable, and row
+/// `#` so the white block and black cursor text are both observable, and row
 /// 3 draws a colour emoji, a CJK glyph and a colour emoji on a blue cell so
 /// fallback fonts and per-glyph cell widths are observable in pixels, and row
 /// 4 draws the same `M` in the regular, bold, italic and bold-italic faces so
@@ -181,7 +181,7 @@ pub fn View.focus_frame(mut v: View, state: FocusFrame) {
     v.focused = state is .Focused
 }
 
-/// Paint the one-row tab strip: focused slot in the cursor colour with near-black
+/// Paint the one-row tab strip: focused slot in the cursor colour with black
 /// text, other slots in the theme background with foreground text. Names are
 /// truncated to the slot width; the strip is present only with several shells.
 pub fn paint_tab_strip(surface: Surface, names: std.Vec<str>, focused: u64) -> bool
@@ -385,7 +385,7 @@ priv fn draw_scrollbar(v: View, bar: Scrollbar) -> bool needs { native.Renderer 
     ok
 }
 
-/// Two-pixel focus frame in the cursor colour. Only tiled multi-pane runs
+/// Two-pixel focus frame in Blood's red. Only tiled multi-pane runs
 /// enable it, so the single-pane acceptance pixels stay exact.
 priv fn draw_focus_frame(v: View) -> bool needs { native.Renderer } {
     if !v.border_on || !v.focused {
@@ -393,8 +393,7 @@ priv fn draw_focus_frame(v: View) -> bool needs { native.Renderer } {
     }
     let t: u32 = 2u32
     let r: Rect = v.rect
-    let theme: Theme = desktop_theme()
-    let color: u32 = argb(0xFFu8, theme.cursor.r, theme.cursor.g, theme.cursor.b)
+    let color: u32 = argb(0xFFu8, FOCUS_R, FOCUS_G, FOCUS_B)
     let ok: bool = true
     if native.Renderer.fill(v.surface.render, r.x, r.y, r.w, t, color) != 0i32 {
         ok = false

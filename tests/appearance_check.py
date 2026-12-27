@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """Appearance card acceptance: match the live Kitty font, opacity, palette,
-zoom, and Blood's red cursor in real rendered pixels.
+cursor and zoom in real rendered pixels. The pane outline separately uses
+Blood's red.
 
-The desktop Kitty configuration is the source of truth for the font, opacity,
-background, foreground and ANSI colours: this harness parses `kitty.conf`
-(following `include`) and compares it with the values Bitty reports. The cursor
-is deliberately pinned to Bloodwork's local `--red` #ea2a43 and `--ground`
-#0a0a0a instead of Kitty's white. The shared desktop is refused.
+The desktop Kitty configuration is the source of truth: this harness parses
+`kitty.conf` (following `include`) and compares it with the values Bitty
+reports and the pixels it paints on a private Xvfb display. The shared desktop
+is refused.
 
 Checks:
   * font family and size equal Kitty's, and fontconfig resolves that family;
-  * background, foreground and all 16 ANSI colours equal the pywal palette;
-  * the cursor and cursor_text equal Bloodwork's #ea2a43 and #0a0a0a;
+  * background/foreground/cursor/cursor_text and all 16 ANSI colours equal the
+    pywal palette plus Kitty's overrides;
   * every empty cell keeps the premultiplied translucent Kitty background at
     alpha 179 (70%);
   * all 16 ANSI swatches paint opaque theme colours;
@@ -20,7 +20,7 @@ Checks:
     fallback fonts on both the base and the zoomed frame;
   * the same `M` draws in four different shapes for regular, bold, italic and
     bold-italic, and bold paints more bright pixels than regular;
-  * the block cursor is blood red with near-black text;
+  * the block cursor is white with black text;
   * zoom +1 point reloads the font, changes cell metrics and reflows the grid;
   * Bitty exits 0 and its window is gone.
 
@@ -55,8 +55,6 @@ EXIT_FAIL = 3
 EXIT_REFUSED = 4
 
 ANSI_KEYS = [f"color{i}" for i in range(16)]
-BLOOD_CURSOR = (0xEA, 0x2A, 0x43)
-BLOOD_CURSOR_TEXT = (0x0A, 0x0A, 0x0A)
 
 
 def walk(window):
@@ -127,8 +125,8 @@ def expected_appearance(settings):
         "cursor_blink": float(settings.get("cursor_blink_interval", "0")) != 0.0,
         "background": rgb(settings["background"]),
         "foreground": rgb(settings["foreground"]),
-        "cursor": BLOOD_CURSOR,
-        "cursor_text": BLOOD_CURSOR_TEXT,
+        "cursor": rgb(settings["cursor"]),
+        "cursor_text": rgb(settings["cursor_text_color"]),
         "ansi": [rgb(settings[key]) for key in ANSI_KEYS],
     }
 
@@ -297,7 +295,7 @@ def main(argv=None):
                 return fail(f"{key}={start.get(key)!r}, Kitty has {expected[key]!r}", args.plain)
         for key in ("background", "foreground", "cursor", "cursor_text", "ansi"):
             if not same(start.get(key), expected[key]):
-                return fail(f"{key}={start.get(key)!r}, want {expected[key]!r}",
+                return fail(f"{key}={start.get(key)!r}, Kitty has {expected[key]!r}",
                             args.plain)
 
         family = expected["font_family"]
@@ -376,15 +374,14 @@ def main(argv=None):
         result["steps"]["text_pixels"] = text_pixels
 
         cursor = a.cell(0, 2, cw, ch)
-        red = sum(1 for p in cursor if p is not None and p[3] == 255
-                  and p[0] >= 210 and p[1] <= 80 and p[2] <= 100)
+        white = sum(1 for p in cursor if p is not None and p[3] == 255 and min(p[:3]) >= 240)
         dark = sum(1 for p in cursor if p is not None and p[3] == 255 and max(p[:3]) <= 60)
-        if red * 2 < len(cursor):
-            return fail(f"cursor cell painted {red} opaque blood pixels of {len(cursor)}",
+        if white * 2 < len(cursor):
+            return fail(f"cursor cell painted {white} opaque white pixels of {len(cursor)}",
                         args.plain)
         if dark < 5:
-            return fail(f"cursor text painted {dark} near-black pixels, want >= 5", args.plain)
-        result["steps"]["cursor"] = {"red": red, "dark": dark}
+            return fail(f"cursor text painted {dark} black pixels, want >= 5", args.plain)
+        result["steps"]["cursor"] = {"white": white, "black": dark}
 
         emoji_red = sum(
             1
@@ -460,10 +457,9 @@ def main(argv=None):
             return fail("zoomed repaint lost the translucent Kitty background", args.plain)
         zoom_cw, zoom_ch = zoom["cell_w"], zoom["cell_h"]
         cursor = b.cell(0, 2, zoom_cw, zoom_ch)
-        red = sum(1 for p in cursor if p is not None and p[3] == 255
-                  and p[0] >= 210 and p[1] <= 80 and p[2] <= 100)
-        if red * 2 < len(cursor):
-            return fail(f"zoomed cursor painted {red} blood pixels of {len(cursor)}",
+        white = sum(1 for p in cursor if p is not None and p[3] == 255 and min(p[:3]) >= 240)
+        if white * 2 < len(cursor):
+            return fail(f"zoomed cursor painted {white} white pixels of {len(cursor)}",
                         args.plain)
         for idx, colour in enumerate(expected["ansi"]):
             cell = b.cell(idx * 2, 0, zoom_cw, zoom_ch)
@@ -492,9 +488,9 @@ def main(argv=None):
         if args.json:
             print(json.dumps(result, sort_keys=True))
         elif args.plain:
-            print("[ok] Kitty font, opacity and palette matched, with Blood's red cursor and zoom in pixels")
+            print("[ok] Kitty font, opacity, palette, cursor and zoom matched in pixels")
         else:
-            print("✅ Kitty font, opacity and palette matched, with Blood's red cursor and zoom in pixels")
+            print("✅ Kitty font, opacity, palette, cursor and zoom matched in pixels")
         return EXIT_OK
     except RuntimeError as exc:
         result["error"] = str(exc)
