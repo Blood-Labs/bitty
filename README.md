@@ -5,8 +5,6 @@ side by side, so your current terminal stays the default.**
 
 [Build](#build) · [Install](#install-side-by-side) · [Benchmarks](#benchmarks) · [Performance evidence](docs/performance.md) · [Plan](plans/bitty.md) · [License](#license)
 
-There is no screenshot in this repo: every graphical check runs on a private Xvfb display, so the shots would not show what you get. The acceptance harnesses below are the evidence instead.
-
 ## Why it exists
 
 Bitty is a side-by-side experiment, not a replacement: it installs as its own `bitty` executable,
