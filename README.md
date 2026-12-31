@@ -1,24 +1,34 @@
 # Bitty
 
-**A transparent, spiral-tiled terminal written in Blood, benchmarked against Kitty's startup.**
+**A transparent, spiral-tiled terminal written in Blood, measured against Kitty's startup — installed
+side by side, so your current terminal stays the default.**
 
-Bitty is a side-by-side experiment, not a replacement: it installs as its own `bitty` executable, leaves Kitty and i3 untouched, and measures whether it can put a usable Fish prompt on screen faster than Kitty.
+[Build](#build) · [Install](#install-side-by-side) · [Benchmarks](#benchmarks) · [Performance evidence](docs/performance.md) · [Plan](plans/bitty.md) · [License](#license)
 
-It is aimed at tiling-window-manager users who want translucent, tiled shells without changing their current terminal, and at developers curious how far the Blood language can carry a real X11 application. Everything below is reproducible from this checkout: build, side-by-side install, benchmark protocol, acceptance harnesses and known limits all live in tracked files, with the full evidence log in [`plans/bitty.md`](plans/bitty.md).
+There is no screenshot in this repo: every graphical check runs on a private Xvfb display, so the shots would not show what you get. The acceptance harnesses below are the evidence instead.
 
-## Current status
+## Why it exists
 
-Every implementation card through `optimize` has landed and is independently verified: the transparent X11 window, interactive Fish sessions over a PTY, VT rendering through Xft, input and tmux forwarding, appearance parity, scrollback and clipboard, spiral tiling, Kitty PNG previews, `BITTY_GRAPHICS` export, compile-time profiles and the measured startup optimization. The `delivery` card adds these docs, the side-by-side installer and the fixture provenance note.
-
-A plain `bitty` is the interactive entry: with a usable `DISPLAY` it opens the tiled Fish session and runs until you close the window or exit the last shell, then exits 0 with no output. An unusable `DISPLAY` exits 3 with one actionable stderr line, and a host without `DISPLAY` keeps the silent bootstrap exit 0. `BITTY_SESSION_DEMO_MS=<ms>` stays the bounded verification mode with its JSON diagnostics.
-
-One honest gap remains:
-
-- The release gate has only been measured on private Xvfb displays with a synthetic Fish prompt and title. The plan requires the owner's real desktop, normal Fish configuration, i3/picom and randomized fresh launches before the speed target can be claimed; the release-gate and blocking-idle boxes stay open. See [`docs/performance.md`](docs/performance.md).
+Bitty is a side-by-side experiment, not a replacement: it installs as its own `bitty` executable,
+leaves Kitty and i3 untouched, and asks whether it can put a usable Fish prompt on screen faster
+than Kitty. It is aimed at tiling-window-manager users who want translucent, tiled shells without
+changing their terminal, and at developers curious how far Blood can carry a real X11 application.
+Build, side-by-side install, benchmark protocol, acceptance harnesses and known limits all live in
+tracked files, with the full evidence log in [`plans/bitty.md`](plans/bitty.md).
 
 ## What works today
 
-| Area | Behavior |
+Every implementation card through `optimize` has landed and is independently verified: the
+transparent X11 window, interactive Fish sessions over a PTY, VT rendering through Xft, input and
+tmux forwarding, appearance parity, scrollback and clipboard, spiral tiling, Kitty PNG previews,
+`BITTY_GRAPHICS` export, compile-time profiles and the measured startup optimization. The `delivery`
+card adds these docs, the side-by-side installer and the fixture provenance note. A plain `bitty` is
+the interactive entry: with a usable `DISPLAY` it opens the tiled Fish session and runs until you close
+the window or exit the last shell, then exits 0 with no output. An unusable `DISPLAY` exits 3 with one
+actionable stderr line, a host without `DISPLAY` keeps the silent bootstrap exit 0, and
+`BITTY_SESSION_DEMO_MS=<ms>` is the bounded verification mode with its JSON diagnostics.
+
+| Area | Behaviour |
 |---|---|
 | Window | 32-bit ARGB visual, 70% background opacity, opaque text, pywal Kitty palette, white cursor, Blood-red pane outline, Hack Nerd Font Mono 19 pt |
 | Layout | Deterministic halving-spiral tiling with a one-row tab strip; the strip hides when one shell remains |
@@ -30,11 +40,16 @@ One honest gap remains:
 | Profiles | `daily` keeps PNG and clipboard; `minimal` links neither libpng nor zlib |
 | tmux | Existing bindings, modified wheels, `Ctrl+Shift+C` -> `ESC[99~`, and a clean detach survive when tmux owns the pane |
 
+**One honest gap:** the release gate has only been measured on private Xvfb displays with a synthetic
+Fish prompt and title. The plan requires the owner's real desktop, normal Fish configuration,
+i3/picom and randomized fresh launches before the speed target can be claimed; the release-gate and
+blocking-idle boxes stay open. See [`docs/performance.md`](docs/performance.md).
+
 ## Tech stack and why chosen
 
 | Layer | Evidence in this repo | Why chosen |
 |---|---|---|
-| Blood 0.0.22 | `workspace.blood` pins `toolchain: "0.0.22"`; `app/` is Blood | Compile-time configuration and no runtime framework keep the executable small and the startup path short, which is the budget this project is trying to win. |
+| Blood 0.0.25 | `workspace.blood` pins `toolchain: "0.0.25"`; `app/` is Blood | Compile-time configuration and no runtime framework keep the executable small and the startup path short, which is the budget this project is trying to win. |
 | X11 with an ARGB visual | `app/window.blood`, `native/x11.c` | Transparency already works on the target desktop, and an ARGB window needs no compositor shim of its own. |
 | Xft and XRender | `native/render.c` | Cached glyphs and XRender compositing are the cheapest path to crisp text over a translucent background. |
 | Blood VT and Blood PTY | `vendor/vt`, `vendor/pty`, pinned by `scripts/vendor` | Reusing the emulator and PTY lifecycle avoids writing a second terminal state machine and its escape-sequence bugs. |
@@ -43,7 +58,7 @@ One honest gap remains:
 
 ## Build
 
-Prerequisites: Blood 0.0.22 on `PATH`, clang 16+ (or `BLOOD_CC`), `rsync` for the minimal profile, and X11/Xft/XRender development libraries. From the checkout:
+Prerequisites: Blood 0.0.25 on `PATH`, clang 16+ (or `BLOOD_CC`), `rsync` for the minimal profile, and X11/Xft/XRender development libraries. From the checkout:
 
 ```bash
 export PATH="$HOME/.blood/bin:$PATH"
@@ -52,18 +67,19 @@ scripts/build --check         # build, run it, require exit 0 with silent output
 scripts/build --profile minimal --check
 ```
 
-If the installed `blood` is newer than the checkout pin (for example Blood 0.0.23), it refuses the 0.0.22 `toolchain` pin. Either raise the pin in `workspace.blood` deliberately, or select the pinned toolchain for the command:
+If the installed `blood` is newer than the checkout pin, it refuses the 0.0.25 `toolchain` pin. Either raise the pin in `workspace.blood` deliberately, or select the pinned toolchain for the command:
 
 ```bash
-BLOOD_TOOLCHAIN=0.0.22 scripts/build --check
-BLOOD_TOOLCHAIN=0.0.22 blood test
+BLOOD_TOOLCHAIN=0.0.25 scripts/build --check
+BLOOD_TOOLCHAIN=0.0.25 blood test
 ```
 
 `scripts/build` exit codes are `0` success, `2` usage and `3` build or smoke failure. `--dev`, `--json`, `--quiet`, `--plain`, `--details`, `-o PATH` and `--profile daily|minimal` are documented in `scripts/build --help`.
 
 ## Install side-by-side
 
-Installation copies one executable and a hash manifest into a user-local prefix. It never edits Kitty, i3, shell or compositor configuration, so your current terminal stays the default.
+Installation copies one executable and a hash manifest into a user-local prefix. It never edits Kitty,
+i3, shell or compositor configuration, so your current terminal stays the default.
 
 ```bash
 scripts/install                          # ~/.local/bin/bitty + ~/.local/share/bitty/manifest
@@ -72,18 +88,28 @@ scripts/install --dry-run                # print the plan, write nothing
 scripts/install --json                   # machine-readable result
 ```
 
-`scripts/install` refuses to overwrite a `bin/bitty` it did not install unless `--force` is passed, verifies the copied hash against the manifest, and exits `0` success, `2` usage or `3` refusal/failure. Its smoke run, like `scripts/build --check`, runs without `DISPLAY`, so it never opens the interactive session or hangs on a live desktop. Run the installed binary; it opens the tiled interactive session until you close the window:
+`scripts/install` refuses to overwrite a `bin/bitty` it did not install unless `--force` is passed,
+verifies the copied hash against the manifest, and exits `0` success, `2` usage or `3` refusal/failure.
+Its smoke run, like `scripts/build --check`, runs without `DISPLAY`, so it never opens the interactive
+session or hangs on a live desktop. Run the installed binary; it opens the tiled interactive session
+until you close the window:
 
 ```bash
 ~/.local/bin/bitty
 BITTY_SESSION_DEMO_MS=3600000 ~/.local/bin/bitty   # bounded demo mode
 ```
 
-`app/config.blood` owns the font family, 19 pt size, zoom step and 70% opacity; `app/theme.blood` owns the background, foreground, cursor and ANSI colours plus Blood's red pane outline. Background, foreground and cursor stay on the live Kitty palette, while the focused pane outline uses Bloodwork's `--red` `#ea2a43` from the local site. Change either file, rebuild, and the private-Xvfb acceptance harness (`tests/appearance_check.py`, see [`docs/smoke-tests.md`](docs/smoke-tests.md)) fails if the palette drifts from the live Kitty files or the outline drifts from Blood's red.
+`app/config.blood` owns the font family, 19 pt size, zoom step and 70% opacity; `app/theme.blood`
+owns the background, foreground, cursor and ANSI colours plus Blood's red pane outline. Background,
+foreground and cursor stay on the live Kitty palette, while the focused pane outline uses Bloodwork's
+`--red` `#ea2a43` from the local site. Change either file, rebuild, and the private-Xvfb acceptance
+harness (`tests/appearance_check.py`, see [`docs/smoke-tests.md`](docs/smoke-tests.md)) fails if the
+palette drifts from the live Kitty files or the outline drifts from Blood's red.
 
 ## Benchmarks
 
-The benchmark measures Kitty, st and Bitty from spawn to a visible, responsive Fish prompt on a private Xvfb display, rejecting blank-window false positives:
+The benchmark measures Kitty, st and Bitty from spawn to a visible, responsive Fish prompt on a
+private Xvfb display, rejecting blank-window false positives:
 
 ```bash
 scripts/bench --xvfb --self-check                 # unit + smoke checks
@@ -91,7 +117,9 @@ scripts/bench --xvfb --samples 5 --plain          # short evidence run
 scripts/bench --xvfb --samples 100 --terminals kitty,bitty --json .harness/bitty/bench/run.json --plain
 ```
 
-Automated measurement refuses a non-private display with exit `4`; `--real-desktop` is refused by design. Methodology, the release-gate table, measured private-Xvfb numbers, the optimization experiment and the manual real-desktop protocol live in [`docs/performance.md`](docs/performance.md).
+Automated measurement refuses a non-private display with exit `4`; `--real-desktop` is refused by
+design. Methodology, the release-gate table, measured private-Xvfb numbers, the optimization
+experiment and the manual real-desktop protocol live in [`docs/performance.md`](docs/performance.md).
 
 ## Checks
 
@@ -104,7 +132,8 @@ scripts/check --plain --json            # both compile-time profiles, 15 steps
 scripts/vendor --check                  # vendored PTY/VT/token digests
 ```
 
-GUI acceptance harnesses each need a private Xvfb and the private marker; `docs/smoke-tests.md` lists every command with its expected result:
+GUI acceptance harnesses each need a private Xvfb and the private marker; `docs/smoke-tests.md`
+lists every command with its expected result:
 
 ```bash
 xvfb-run -a env BITTY_BENCH_PRIVATE_X=1 python3 tests/fibonacci_check.py --plain
@@ -114,18 +143,22 @@ env -u DISPLAY python3 tests/delivery_check.py --plain
 
 ## Profiles
 
-`--profile daily` is the full daily-driver build with PNG images and clipboard support. `--profile minimal` stages the tree under `.profiles/minimal/work`, replaces the PNG decoder and clipboard owner with fail-closed stubs, and links neither libpng nor zlib. `scripts/check` builds and lint/tests both profiles and asserts each binary's direct `NEEDED` entries.
+`--profile daily` is the full daily-driver build with PNG images and clipboard support.
+`--profile minimal` stages the tree under `.profiles/minimal/work`, replaces the PNG decoder and
+clipboard owner with fail-closed stubs, and links neither libpng nor zlib. `scripts/check` builds, lints and tests both profiles and asserts each binary's direct `NEEDED` entries.
 
 ## Rollback
 
-Remove only what the installer wrote; the manifest is hash-checked first, so a foreign `bin/bitty` is never deleted:
+Remove only what the installer wrote; the manifest is hash-checked first, so a foreign `bin/bitty` is
+never deleted:
 
 ```bash
 scripts/install --uninstall              # removes ~/.local/bin/bitty + manifest, keeps everything else
 scripts/install --prefix DIR --uninstall
 ```
 
-If you installed from a checkout without the manifest, remove `target/bitty` and your own copy yourself. Benchmark data and raw results stay under the locally ignored `.harness/` directory.
+If you installed from a checkout without the manifest, remove `target/bitty` and your own copy
+yourself. Benchmark data and raw results stay under the locally ignored `.harness/` directory.
 
 ## Known limitations
 
@@ -138,7 +171,9 @@ If you installed from a checkout without the manifest, remove `target/bitty` and
 
 ## Fixture attribution
 
-`tests/fixtures/banger-code-preview.png` and `tests/fixtures/banger-window-grid.png` are byte copies of Banger's MIT-licensed screenshots; see [`tests/fixtures/NOTICE`](tests/fixtures/NOTICE). Vendored PTY, VT and token sources keep their upstream MIT licences under `vendor/`.
+`tests/fixtures/banger-code-preview.png` and `tests/fixtures/banger-window-grid.png` are byte copies
+of Banger's MIT-licensed screenshots; see [`tests/fixtures/NOTICE`](tests/fixtures/NOTICE). Vendored
+PTY, VT and token sources keep their upstream MIT licences under `vendor/`.
 
 ## License
 
